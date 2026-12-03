@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 class Book {
   final int id;
   final String title;
@@ -6,6 +8,8 @@ class Book {
   final int quantity;
   final double price;
   final String description;
+  final Color? color;
+  final double height;
 
   const Book({
     required this.id,
@@ -15,5 +19,7 @@ class Book {
     required this.quantity,
     required this.price,
     required this.description,
+    this.color,
+    this.height = 148,
   });
 }
