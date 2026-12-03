@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../ core/constants/app_colors.dart';
-//import '../../../core/constants/app_colors.dart';
 import '../../../shared/models/book.dart';
 import 'book_details_page.dart';
+import 'my_orders_page.dart';
+import 'profile_page.dart';
 
 class UserHomePage extends StatefulWidget {
   const UserHomePage({super.key});
-
   @override
   State<UserHomePage> createState() => _UserHomePageState();
 }
-
 class _UserHomePageState extends State<UserHomePage> {
   final categories = ['All', 'Novels', 'Science', 'History'];
   String selected = 'All';
+  String searchQuery = '';
+  int currentNavIndex = 0;
+
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+
   final List<Book> books = [
     const Book(
       id: 1,
@@ -24,7 +30,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 15.0,
       description: 'Dystopian novel about surveillance and control.',
       color: Color(0xFF1F2E3D),
-      height: 190,
+      height: 176,
     ),
     const Book(
       id: 2,
@@ -34,8 +40,8 @@ class _UserHomePageState extends State<UserHomePage> {
       quantity: 5,
       price: 25.0,
       description: 'A handbook of agile software craftsmanship.',
-      color: Color(0xFF537A6E),
-      height: 70,
+      color: Colors.deepPurple,
+      height: 142,
     ),
     const Book(
       id: 3,
@@ -46,7 +52,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 22.0,
       description: 'A brief history of humankind.',
       color: Color(0xFFC8A96E),
-      height: 152,
+      height: 156,
     ),
     const Book(
       id: 4,
@@ -57,7 +63,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 18.0,
       description: 'Mystery and atmosphere set in Barcelona.',
       color: Color(0xFFC47D64),
-      height: 140,
+      height: 136,
     ),
     const Book(
       id: 5,
@@ -68,7 +74,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 20.0,
       description: 'Exploration of astronomy and scientific discovery.',
       color: Color(0xFF3A5A6B),
-      height: 148,
+      height: 164,
     ),
     const Book(
       id: 6,
@@ -79,7 +85,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 24.0,
       description: 'World history viewed through trade routes.',
       color: Color(0xFF6B8E7E),
-      height: 142,
+      height: 148,
     ),
     const Book(
       id: 7,
@@ -90,7 +96,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 17.0,
       description: 'Psychological novel exploring guilt and morality.',
       color: Color(0xFF283B4E),
-      height: 154,
+      height: 172,
     ),
     const Book(
       id: 8,
@@ -112,7 +118,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 23.0,
       description: 'Factors shaping the fate of human societies.',
       color: Color(0xFF4B6F63),
-      height: 149,
+      height: 160,
     ),
     const Book(
       id: 10,
@@ -123,7 +129,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 14.0,
       description: 'Philosophical story about following your path.',
       color: Color(0xFFB9745B),
-      height: 136,
+      height: 134,
     ),
     const Book(
       id: 11,
@@ -134,7 +140,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 21.0,
       description: 'How the mind makes judgments and decisions.',
       color: Color(0xFF1F2E3D),
-      height: 151,
+      height: 168,
     ),
     const Book(
       id: 12,
@@ -145,7 +151,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 20.0,
       description: 'Accessible journey through science and history.',
       color: Color(0xFF537A6E),
-      height: 145,
+      height: 146,
     ),
     const Book(
       id: 13,
@@ -156,7 +162,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 16.0,
       description: 'Classic futuristic novel about society.',
       color: Color(0xFFC8A96E),
-      height: 141,
+      height: 140,
     ),
     const Book(
       id: 14,
@@ -167,7 +173,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 30.0,
       description: 'Elements of reusable object-oriented software.',
       color: Color(0xFF3A5A6B),
-      height: 153,
+      height: 174,
     ),
     const Book(
       id: 15,
@@ -178,7 +184,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 22.0,
       description: 'History of ancient Rome.',
       color: Color(0xFFC47D64),
-      height: 146,
+      height: 152,
     ),
     const Book(
       id: 16,
@@ -189,7 +195,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 16.5,
       description: 'Story of friendship and redemption.',
       color: Color(0xFF6B8E7E),
-      height: 139,
+      height: 137,
     ),
     const Book(
       id: 17,
@@ -200,7 +206,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 18.5,
       description: 'Thoughts on major scientific questions.',
       color: Color(0xFF283B4E),
-      height: 147,
+      height: 158,
     ),
     const Book(
       id: 18,
@@ -211,7 +217,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 24.5,
       description: 'Historical account of the Crusades.',
       color: Color(0xFFB7955B),
-      height: 150,
+      height: 166,
     ),
     const Book(
       id: 19,
@@ -222,7 +228,7 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 15.5,
       description: 'Classic novel on justice and empathy.',
       color: Color(0xFF4B6F63),
-      height: 143,
+      height: 144,
     ),
     const Book(
       id: 20,
@@ -233,82 +239,215 @@ class _UserHomePageState extends State<UserHomePage> {
       price: 28.0,
       description: 'Best practices for Java programming.',
       color: Color(0xFFB9745B),
-      height: 149,
+      height: 162,
     ),
   ];
 
   @override
-  Widget build(BuildContext context) {
-    final filtered = selected == 'All'
-        ? books
-        : books.where((b) => b.category == selected).toList();
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
+  void _onBottomNavTap(int index) {
+    if (index == 0) {
+      setState(() => currentNavIndex = 0);
+    } else if (index == 1) {
+      setState(() => currentNavIndex = 1);
+      FocusScope.of(context).requestFocus(_searchFocusNode);
+    } else if (index == 2) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+      );
+    } else if (index == 3) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ProfilePage()),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = searchQuery.trim().toLowerCase();
+
+    final filtered = books.where((b) {
+      final matchesCategory = selected == 'All' || b.category == selected;
+      final matchesSearch = query.isEmpty ||
+          b.title.toLowerCase().contains(query) ||
+          b.category.toLowerCase().contains(query);
+      return matchesCategory && matchesSearch;
+    }).toList();
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        SystemNavigator.pop();
+      },
+      child: Scaffold(
         backgroundColor: AppColors.background,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        title: Row(
-          children: const [
-            Icon(
-              Icons.menu_book_rounded,
-              color: AppColors.primary,
-              size: 28,
-            ),
-            SizedBox(width: 10),
-            Text(
-              'Library',
-              style: TextStyle(
+        appBar: AppBar(
+          backgroundColor: AppColors.background,
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          title: Row(
+            children: const [
+              Icon(
+                Icons.menu_book_rounded,
                 color: AppColors.primary,
-                fontWeight: FontWeight.bold,
+                size: 28,
+              ),
+              SizedBox(width: 10),
+              Text(
+                'Library',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(
+                Icons.account_circle_outlined,
+                color: AppColors.primary,
+                size: 28,
+              ),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfilePage()),
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: TextField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                onChanged: (value) => setState(() => searchQuery = value),
+                decoration: InputDecoration(
+                  hintText: 'Search books or categories...',
+                  hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
+                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                  suffixIcon: searchQuery.isNotEmpty
+                      ? IconButton(
+                    icon: const Icon(Icons.close, color: Colors.grey, size: 20),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => searchQuery = '');
+                    },
+                  )
+                      : null,
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(28),
+                    borderSide: const BorderSide(color: AppColors.primary),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 46,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: categories.map((c) {
+                  final isSelected = selected == c;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                    child: GestureDetector(
+                      onTap: () => setState(() => selected = c),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? const Color(0xFF537A6E)
+                              : const Color(0xFFE6E6E2),
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Text(
+                          c,
+                          style: TextStyle(
+                            color: isSelected ? Colors.white : const Color(0xFF2D3136),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: filtered.isEmpty
+                  ? const Center(
+                child: Text(
+                  'No matching books found',
+                  style: TextStyle(color: Colors.grey, fontSize: 15),
+                ),
+              )
+                  : ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: (filtered.length / 6).ceil(),
+                itemBuilder: (context, index) {
+                  return buildShelf(
+                    filtered.skip(index * 6).take(6).toList(),
+                  );
+                },
               ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.account_circle_outlined,
-              color: AppColors.primary,
-              size: 28,
+        bottomNavigationBar: BottomNavigationBar(
+          currentIndex: currentNavIndex,
+          onTap: _onBottomNavTap,
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: AppColors.background,
+          selectedItemColor: const Color(0xFF537A6E),
+          unselectedItemColor: const Color(0xFF2D3136),
+          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+          unselectedLabelStyle: const TextStyle(fontSize: 12),
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.home_outlined),
+              activeIcon: Icon(Icons.home),
+              label: 'Home',
             ),
-            onPressed: () {
-              // افتح صفحة الملف الشخصي هنا
-            },
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 60,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: categories.map((c) {
-                return Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: ChoiceChip(
-                    label: Text(c),
-                    selected: selected == c,
-                    onSelected: (_) => setState(() => selected = c),
-                  ),
-                );
-              }).toList(),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.search),
+              activeIcon: Icon(Icons.search),
+              label: 'Explore',
             ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: (filtered.length / 6).ceil(),
-              itemBuilder: (context, index) {
-                return buildShelf(filtered.skip(index * 6).take(6).toList());
-              },
+            BottomNavigationBarItem(
+              icon: Icon(Icons.shopping_bag_outlined),
+              activeIcon: Icon(Icons.shopping_bag),
+              label: 'My Orders',
             ),
-          ),
-        ],
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline),
+              activeIcon: Icon(Icons.person),
+              label: 'Profile',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -317,7 +456,7 @@ class _UserHomePageState extends State<UserHomePage> {
     return Column(
       children: [
         SizedBox(
-          height: 195,
+          height: 185,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: shelfBooks.map(buildBook).toList(),

@@ -187,10 +187,10 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   child: ElevatedButton(
                     onPressed: () {
                       if (formKey.currentState!.validate()) {
-                        Navigator.push(
+                        Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => const UserHomePage(),
+                            builder: (_) => const UserHomePage(),
                           ),
                         );
                       }
