@@ -272,7 +272,7 @@ class _UserHomePageState extends State<UserHomePage> {
     else if (index == 4) {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const favorites_page()),
+        MaterialPageRoute(builder: (_) => const FavoritesPage()),
       );
     }
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../shared/models/book.dart';
+import '../../../shared/services/book_service.dart';
 
 class BookDetailsPage extends StatefulWidget {
   final Book book;
@@ -12,13 +13,13 @@ class BookDetailsPage extends StatefulWidget {
 }
 
 class _BookDetailsPageState extends State<BookDetailsPage> {
-  bool isFavorite = false;
+
 
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
     final isAvailable = book.quantity > 0;
-
+    final isFavorite = FavoriteService.instance.isFavorite(book.id);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -38,7 +39,9 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                     icon: isFavorite ? Icons.favorite : Icons.favorite_border,
                     iconColor: isFavorite ? AppColors.error : AppColors.primary,
                     onTap: () {
-                      setState(() => isFavorite = !isFavorite);
+                      setState(() {
+                        FavoriteService.instance.toggleFavorite(book);
+                      });
                     },
                   ),
                 ],
