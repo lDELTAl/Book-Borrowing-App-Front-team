@@ -29,6 +29,7 @@ class _UserHomePageState extends State<UserHomePage> {
       quantity: 3,
       price: 15.0,
       description: 'Dystopian novel about surveillance and control.',
+      imageUrl: 'assets/images/1984.jpg',
       color: Color(0xFF1F2E3D),
       height: 176,
     ),

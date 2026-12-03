@@ -8,6 +8,7 @@ class Book {
   final int quantity;
   final double price;
   final String description;
+  final String? imageUrl;
   final Color? color;
   final double height;
 
@@ -19,6 +20,7 @@ class Book {
     required this.quantity,
     required this.price,
     required this.description,
+    this.imageUrl,
     this.color,
     this.height = 148,
   });
