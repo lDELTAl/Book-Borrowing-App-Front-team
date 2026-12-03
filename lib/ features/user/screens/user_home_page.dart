@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../shared/models/book.dart';
 import 'book_details_page.dart';
+import 'favorites_page.dart';
 import 'my_orders_page.dart';
 import 'profile_page.dart';
 
@@ -268,6 +269,12 @@ class _UserHomePageState extends State<UserHomePage> {
         MaterialPageRoute(builder: (_) => const ProfilePage()),
       );
     }
+    else if (index == 4) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const favorites_page()),
+      );
+    }
   }
 
   @override
@@ -446,6 +453,11 @@ class _UserHomePageState extends State<UserHomePage> {
               icon: Icon(Icons.person_outline),
               activeIcon: Icon(Icons.person),
               label: 'Profile',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.favorite_outline),
+              activeIcon: Icon(Icons.favorite),
+              label: 'favorites',
             ),
           ],
         ),
