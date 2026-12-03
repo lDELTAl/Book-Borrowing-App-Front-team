@@ -3,14 +3,12 @@ import '../../../../ core/constants/app_colors.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
-
   @override
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
   final formKey = GlobalKey<FormState>();
-
   final nameController = TextEditingController();
   final phoneOrEmailController = TextEditingController();
   final passwordController = TextEditingController();

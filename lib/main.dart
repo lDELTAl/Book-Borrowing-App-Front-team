@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import ' core/theme/app_theme.dart';
-import ' features/authentication/ login/screens/login_page.dart';
+import ' features/authentication/login&register/screens/login_page.dart';
 void main() {
   runApp(const MyApp());
 }
