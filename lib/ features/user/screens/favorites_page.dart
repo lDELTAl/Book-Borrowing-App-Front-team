@@ -3,6 +3,9 @@ import '../../../ core/constants/app_colors.dart';
 import '../../../shared/models/book.dart';
 import '../../../shared/services/book_service.dart';
 import 'book_details_page.dart';
+import 'my_orders_page.dart';
+import 'profile_page.dart';
+import 'user_home_page.dart';
 
 class FavoritesPage extends StatelessWidget {
   const FavoritesPage({super.key});
@@ -23,6 +26,16 @@ class FavoritesPage extends StatelessWidget {
           ),
         ),
         centerTitle: true,
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Icon(
+              Icons.favorite,
+              color: AppColors.primary,
+              size: 26,
+            ),
+          ),
+        ],
       ),
       body: ValueListenableBuilder<List<Book>>(
         valueListenable: FavoriteService.instance.favoritesNotifier,
@@ -74,6 +87,62 @@ class FavoritesPage extends StatelessWidget {
           );
         },
       ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 4, // رقم زر القلب (يبدأ العد من 0)
+        onTap: (index) {
+          if (index == 0 || index == 1) {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const UserHomePage()),
+                  (route) => false,
+            );
+          } else if (index == 2) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+            );
+          } else if (index == 3) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfilePage()),
+            );
+          }
+          // index == 4 هو الصفحة الحالية (Favorites) فما منعمل شي
+        },
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: AppColors.background,
+        selectedItemColor: const Color(0xFF537A6E),
+        unselectedItemColor: const Color(0xFF2D3136),
+        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+        unselectedLabelStyle: const TextStyle(fontSize: 12),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search),
+            activeIcon: Icon(Icons.search),
+            label: 'Explore',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.shopping_bag_outlined),
+            activeIcon: Icon(Icons.shopping_bag),
+            label: 'My Orders',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite_outline),
+            activeIcon: Icon(Icons.favorite),
+            label: 'Favorites',
+          ),
+        ],
+      ),
     );
   }
 }
@@ -110,7 +179,6 @@ class _FavoriteBookCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // Small Book Cover
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
                 child: SizedBox(
@@ -120,8 +188,6 @@ class _FavoriteBookCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-
-              // Book Info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,8 +247,6 @@ class _FavoriteBookCard extends StatelessWidget {
                   ],
                 ),
               ),
-
-              // Remove Favorite Button
               IconButton(
                 icon: const Icon(Icons.favorite, color: AppColors.error),
                 onPressed: () {
