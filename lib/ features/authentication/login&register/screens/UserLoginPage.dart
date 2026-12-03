@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
+import '../../../user/screens/user_home_page.dart';
 import 'admin_login_page.dart';
 
 class UserLoginPage extends StatefulWidget {
@@ -63,7 +64,6 @@ class _UserLoginPageState extends State<UserLoginPage> {
 
                 const SizedBox(height: 24),
 
-                // User / Admin Switch
                 Container(
                   height: 50,
                   decoration: BoxDecoration(
@@ -187,10 +187,16 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   child: ElevatedButton(
                     onPressed: () {
                       if (formKey.currentState!.validate()) {
-                        // Login will be connected to Laravel later.
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const UserHomePage(),
+                          ),
+                        );
                       }
                     },
                     child: const Text('Login'),
+
                   ),
                 ),
 
