@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
+import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
 import '../../../shared/services/book_service.dart';
-import 'book_details_page.dart';
-import 'my_orders_page.dart';
-import 'profile_page.dart';
-import 'user_home_page.dart';
 
 class FavoritesPage extends StatelessWidget {
   const FavoritesPage({super.key});
@@ -91,21 +88,11 @@ class FavoritesPage extends StatelessWidget {
         currentIndex: 4, // رقم زر القلب (يبدأ العد من 0)
         onTap: (index) {
           if (index == 0 || index == 1) {
-            Navigator.pushAndRemoveUntil(
-              context,
-              MaterialPageRoute(builder: (_) => const UserHomePage()),
-                  (route) => false,
-            );
+            AppRouter.replaceAndClear(context, AppRouter.userHome);
           } else if (index == 2) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const MyOrdersPage()),
-            );
+            AppRouter.replace(context, AppRouter.myOrders);
           } else if (index == 3) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const ProfilePage()),
-            );
+            AppRouter.replace(context, AppRouter.profile);
           }
           // index == 4 هو الصفحة الحالية (Favorites) فما منعمل شي
         },
@@ -160,9 +147,10 @@ class _FavoriteBookCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () {
-          Navigator.push(
+          AppRouter.push(
             context,
-            MaterialPageRoute(builder: (_) => BookDetailsPage(book: book)),
+            AppRouter.bookDetails,
+            arguments: book,
           );
         },
         child: Container(

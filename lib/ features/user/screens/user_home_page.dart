@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../ core/constants/app_colors.dart';
+import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
-import 'book_details_page.dart';
-import 'favorites_page.dart';
-import 'my_orders_page.dart';
-import 'profile_page.dart';
 
 class UserHomePage extends StatefulWidget {
   const UserHomePage({super.key});
@@ -259,21 +256,12 @@ class _UserHomePageState extends State<UserHomePage> {
       setState(() => currentNavIndex = 1);
       FocusScope.of(context).requestFocus(_searchFocusNode);
     } else if (index == 2) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const MyOrdersPage()),
-      );
+      AppRouter.push(context, AppRouter.myOrders);
     } else if (index == 3) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ProfilePage()),
-      );
+      AppRouter.push(context, AppRouter.profile);
     }
     else if (index == 4) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const FavoritesPage()),
-      );
+      AppRouter.push(context, AppRouter.favorites);
     }
   }
 
@@ -326,10 +314,7 @@ class _UserHomePageState extends State<UserHomePage> {
                 size: 28,
               ),
               onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfilePage()),
-                );
+                AppRouter.push(context, AppRouter.profile);
               },
             ),
             const SizedBox(width: 8),
@@ -488,11 +473,10 @@ class _UserHomePageState extends State<UserHomePage> {
 
     return GestureDetector(
       onTap: () {
-        Navigator.push(
+        AppRouter.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => BookDetailsPage(book: book),
-          ),
+          AppRouter.bookDetails,
+          arguments: book,
         );
       },
       child: Container(

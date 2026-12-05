@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
-import 'register_page.dart';
-import 'UserLoginPage.dart';
+import '../../../../ core/routing/app_router.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -50,12 +49,7 @@ class LoginPage extends StatelessWidget {
                 height: 58,
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const UserLoginPage(),
-                      ),
-                    );
+                    AppRouter.push(context, AppRouter.userLogin);
                   },
                   child: const Text('Login'),
                 ),
@@ -68,12 +62,7 @@ class LoginPage extends StatelessWidget {
                 height: 58,
                 child: OutlinedButton(
                   onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const RegisterPage(),
-                      ),
-                    );
+                    AppRouter.push(context, AppRouter.register);
                   },
                   child: const Text('Create Account'),
                 ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
+import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
 import '../../../shared/services/book_service.dart';
 
@@ -33,7 +34,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                 children: [
                   _circleIconButton(
                     icon: Icons.arrow_back,
-                    onTap: () => Navigator.pop(context),
+                    onTap: () => AppRouter.pop(context),
                   ),
                   _circleIconButton(
                     icon: isFavorite ? Icons.favorite : Icons.favorite_border,

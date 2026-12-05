@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
-import '../../../user/screens/user_home_page.dart';
-import 'admin_login_page.dart';
+import '../../../../ core/routing/app_router.dart';
 
 class UserLoginPage extends StatefulWidget {
   const UserLoginPage({super.key});
@@ -90,12 +89,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(30),
                           onTap: () {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const AdminLoginPage(),
-                              ),
-                            );
+                            AppRouter.replace(context, AppRouter.adminLogin);
                           },
                           child: const Center(
                             child: Text('Admin'),
@@ -187,12 +181,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   child: ElevatedButton(
                     onPressed: () {
                       if (formKey.currentState!.validate()) {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const UserHomePage(),
-                          ),
-                        );
+                        AppRouter.replace(context, AppRouter.userHome);
                       }
                     },
                     child: const Text('Login'),
