@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
+import '../../../../ core/routing/app_router.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -188,7 +189,10 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: ElevatedButton(
                       onPressed: () {
                         if (formKey.currentState!.validate()) {
-                          // Registration will be connected to Laravel later.
+                          AppRouter.replaceAndClear(
+                            context,
+                            AppRouter.userHome,
+                          );
                         }
                       },
                       child: const Text('Create Account'),
