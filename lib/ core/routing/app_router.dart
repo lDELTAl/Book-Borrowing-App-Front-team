@@ -5,6 +5,7 @@ import '../../ features/authentication/login&register/screens/login_page.dart';
 import '../../ features/authentication/login&register/screens/register_page.dart';
 import '../../ features/authentication/login&register/screens/UserLoginPage.dart';
 import '../../ features/user/screens/book_details_page.dart';
+import '../../ features/user/screens/edit_profile_page.dart';
 import '../../ features/user/screens/favorites_page.dart';
 import '../../ features/user/screens/my_orders_page.dart';
 import '../../ features/user/screens/profile_page.dart';
@@ -19,6 +20,7 @@ class AppRouter {
   static const adminLogin = '/admin-login';
   static const userHome = '/user-home';
   static const bookDetails = '/book-details';
+  static const editProfile = '/edit-profile';
   static const favorites = '/favorites';
   static const myOrders = '/my-orders';
   static const profile = '/profile';
@@ -41,6 +43,8 @@ class AppRouter {
           return _page(BookDetailsPage(book: book));
         }
         return _page(const UserHomePage());
+      case editProfile:
+        return _page(const EditProfilePage());
       case favorites:
         return _page(const FavoritesPage());
       case myOrders:

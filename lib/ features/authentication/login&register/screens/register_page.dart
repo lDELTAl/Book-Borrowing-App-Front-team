@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
-
+import '../../../../ core/routing/app_router.dart';
+import '../../../../ shared/models/user_profile.dart';
+import '../../../../ shared/services/user_session.dart';
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
   @override
@@ -100,8 +102,8 @@ class _RegisterPageState extends State<RegisterPage> {
                           return 'Email must end with @gmail.com';
                         }
                       } else {
-                        if (!RegExp(r'^\d{1,10}$').hasMatch(input)) {
-                          return 'Phone number must contain up to 10 digits';
+                        if (!RegExp(r'^\d{10}$').hasMatch(input)) {
+                          return 'Phone number must contain exactly 10 digits';
                         }
                       }
 
@@ -188,7 +190,16 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: ElevatedButton(
                       onPressed: () {
                         if (formKey.currentState!.validate()) {
-                          // Registration will be connected to Laravel later.
+                          UserSession.instance.setProfile(
+                            UserProfile(
+                              name: nameController.text.trim(),
+                              phoneOrEmail: phoneOrEmailController.text.trim(),
+                            ),
+                          );
+                          AppRouter.replaceAndClear(
+                            context,
+                            AppRouter.userHome,
+                          );
                         }
                       },
                       child: const Text('Create Account'),
