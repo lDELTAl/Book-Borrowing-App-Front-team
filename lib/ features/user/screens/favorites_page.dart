@@ -106,7 +106,7 @@ class FavoritesPage extends StatelessWidget {
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             activeIcon: Icon(Icons.home),
-            label: 'Home',
+            label: 'Homeee',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.search),
