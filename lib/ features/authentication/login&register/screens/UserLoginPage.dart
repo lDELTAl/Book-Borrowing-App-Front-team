@@ -128,8 +128,8 @@ class _UserLoginPageState extends State<UserLoginPage> {
                         return 'Email must end with @gmail.com';
                       }
                     } else {
-                      if (!RegExp(r'^\d{1,10}$').hasMatch(input)) {
-                        return 'Phone number must contain up to 10 digits';
+                      if (!RegExp(r'^\d{10}$').hasMatch(input)) {
+                        return 'Phone number must contain exactly 10 digits';
                       }
                     }
 
@@ -169,6 +169,11 @@ class _UserLoginPageState extends State<UserLoginPage> {
                     if (value == null || value.isEmpty) {
                       return 'Please enter your password';
                     }
+
+                    if (value.length < 8) {
+                      return 'Password must be at least 8 characters';
+                    }
+
                     return null;
                   },
                 ),
@@ -181,7 +186,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   child: ElevatedButton(
                     onPressed: () {
                       if (formKey.currentState!.validate()) {
-                        AppRouter.replace(context, AppRouter.userHome);
+                        AppRouter.replace(context, AppRouter.loading);
                       }
                     },
                     child: const Text('Login'),

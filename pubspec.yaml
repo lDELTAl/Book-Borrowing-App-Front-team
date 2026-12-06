@@ -34,4 +34,5 @@ flutter:
   #
   assets:
     - assets/images/
+    - assets/images/sham_cash_qr.jpg
   # ---------------------------------------------------------------------

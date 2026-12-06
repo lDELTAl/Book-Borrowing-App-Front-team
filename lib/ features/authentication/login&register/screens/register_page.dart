@@ -189,10 +189,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     child: ElevatedButton(
                       onPressed: () {
                         if (formKey.currentState!.validate()) {
-                          AppRouter.replaceAndClear(
-                            context,
-                            AppRouter.userHome,
-                          );
+                          AppRouter.replace(context, AppRouter.loading);
                         }
                       },
                       child: const Text('Create Account'),

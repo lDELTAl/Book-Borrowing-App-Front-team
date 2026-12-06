@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import '../../shared/models/book.dart';
 import '../../ features/authentication/login&register/screens/admin_login_page.dart';
 import '../../ features/authentication/login&register/screens/login_page.dart';
+import '../../ features/authentication/login&register/screens/loading_page.dart';
 import '../../ features/authentication/login&register/screens/register_page.dart';
 import '../../ features/authentication/login&register/screens/UserLoginPage.dart';
 import '../../ features/user/screens/book_details_page.dart';
 import '../../ features/user/screens/favorites_page.dart';
 import '../../ features/user/screens/my_orders_page.dart';
+import '../../ features/user/screens/payment_page.dart';
 import '../../ features/user/screens/profile_page.dart';
 import '../../ features/user/screens/user_home_page.dart';
 
@@ -14,6 +16,7 @@ class AppRouter {
   AppRouter._();
 
   static const login = '/login';
+  static const loading = '/loading';
   static const register = '/register';
   static const userLogin = '/user-login';
   static const adminLogin = '/admin-login';
@@ -21,12 +24,15 @@ class AppRouter {
   static const bookDetails = '/book-details';
   static const favorites = '/favorites';
   static const myOrders = '/my-orders';
+  static const payment = '/payment';
   static const profile = '/profile';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case login:
         return _page(const LoginPage());
+      case loading:
+        return _page(const LoadingPage());
       case register:
         return _page(const RegisterPage());
       case userLogin:
@@ -45,6 +51,13 @@ class AppRouter {
         return _page(const FavoritesPage());
       case myOrders:
         return _page(const MyOrdersPage());
+      case payment:
+        final totalAmount = settings.arguments;
+        return _page(
+          PaymentPage(
+            totalAmount: totalAmount is double ? totalAmount : 0,
+          ),
+        );
       case profile:
         return _page(const ProfilePage());
       default:

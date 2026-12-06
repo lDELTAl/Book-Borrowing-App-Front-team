@@ -3,6 +3,7 @@ import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
 import '../../../shared/services/book_service.dart';
+import 'my_orders_page.dart';
 
 class BookDetailsPage extends StatefulWidget {
   final Book book;
@@ -242,7 +243,17 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                 child: ElevatedButton(
                   onPressed: isAvailable
                       ? () {
-                    // TODO: Connect to BorrowPage
+                    MyOrdersPage.addBook(book);
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: const Text(
+                            'Borrow request added to My Orders',
+                          ),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
                   }
                       : null,
                   child: Text(
