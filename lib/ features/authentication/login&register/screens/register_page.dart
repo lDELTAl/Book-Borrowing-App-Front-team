@@ -101,8 +101,8 @@ class _RegisterPageState extends State<RegisterPage> {
                           return 'Email must end with @gmail.com';
                         }
                       } else {
-                        if (!RegExp(r'^\d{1,10}$').hasMatch(input)) {
-                          return 'Phone number must contain up to 10 digits';
+                        if (!RegExp(r'^\d{10}$').hasMatch(input)) {
+                          return 'Phone number must contain exactly 10 digits';
                         }
                       }
 
