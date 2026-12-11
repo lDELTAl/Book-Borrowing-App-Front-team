@@ -11,6 +11,9 @@ import '../../ features/user/screens/my_orders_page.dart';
 import '../../ features/user/screens/payment_page.dart';
 import '../../ features/user/screens/profile_page.dart';
 import '../../ features/user/screens/user_home_page.dart';
+import '../../ features/admin/screens/admin_home_page.dart';
+import '../../ features/admin/screens/admin_orders_page.dart';
+import '../../ features/admin/screens/admin_profile_page.dart';
 
 class AppRouter {
   AppRouter._();
@@ -26,13 +29,16 @@ class AppRouter {
   static const myOrders = '/my-orders';
   static const payment = '/payment';
   static const profile = '/profile';
+  static const adminHome = '/admin-home';
+  static const adminOrders = '/admin-orders';
+  static const adminProfile = '/admin-profile';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case login:
         return _page(const LoginPage());
       case loading:
-        return _page(const LoadingPage());
+        return _page(LoadingPage(isAdmin: settings.arguments == true));
       case register:
         return _page(const RegisterPage());
       case userLogin:
@@ -60,6 +66,12 @@ class AppRouter {
         );
       case profile:
         return _page(const ProfilePage());
+      case adminHome:
+        return _page(const AdminHomePage());
+      case adminOrders:
+        return _page(const AdminOrdersPage());
+      case adminProfile:
+        return _page(const AdminProfilePage());
       default:
         return _page(const LoginPage());
     }

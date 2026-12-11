@@ -187,7 +187,11 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   child: ElevatedButton(
                     onPressed: () {
                       if (formKey.currentState!.validate()) {
-                        AppRouter.replace(context, AppRouter.loading);
+                        AppRouter.replace(
+                          context,
+                          AppRouter.loading,
+                          arguments: true,
+                        );
                       }
                     },
                     child: const Text('Login'),

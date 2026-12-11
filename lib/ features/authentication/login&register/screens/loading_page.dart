@@ -5,7 +5,9 @@ import '../../../../ core/constants/app_colors.dart';
 import '../../../../ core/routing/app_router.dart';
 
 class LoadingPage extends StatefulWidget {
-  const LoadingPage({super.key});
+  final bool isAdmin;
+
+  const LoadingPage({super.key, this.isAdmin = false});
 
   @override
   State<LoadingPage> createState() => _LoadingPageState();
@@ -21,7 +23,10 @@ class _LoadingPageState extends State<LoadingPage> {
       if (!mounted) return;
 
       // Backend session validation will be called here later.
-      AppRouter.replaceAndClear(context, AppRouter.userHome);
+      AppRouter.replaceAndClear(
+        context,
+        widget.isAdmin ? AppRouter.adminHome : AppRouter.userHome,
+      );
     });
   }
 
