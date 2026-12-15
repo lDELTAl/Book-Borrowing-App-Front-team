@@ -29,7 +29,10 @@ class MyOrdersPage extends StatefulWidget {
     ordersNotifier.value = orders;
   }
 
-  static void completePayment() {
+  static void completePayment({
+    required String address,
+    required String transferCode,
+  }) {
     if (ordersNotifier.value.isEmpty) {
       return;
     }
@@ -39,6 +42,8 @@ class MyOrdersPage extends StatefulWidget {
         ...Map<String, dynamic>.from(order),
         'status': 'Pending approval',
         'payment': 'Paid',
+        'address': address,
+        'transfer_code': transferCode,
       };
     }).toList();
 
@@ -54,6 +59,35 @@ class MyOrdersPage extends StatefulWidget {
 }
 
 class _MyOrdersPageState extends State<MyOrdersPage> {
+  final _addressController = TextEditingController();
+
+  @override
+  void dispose() {
+    _addressController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickReturnDate(int index) async {
+    final today = DateTime.now();
+    final firstDate = DateTime(today.year, today.month, today.day);
+    final selectedDate = await showDatePicker(
+      context: context,
+      initialDate: firstDate,
+      firstDate: firstDate,
+      lastDate: firstDate.add(const Duration(days: 30)),
+      helpText: 'Choose return date',
+      confirmText: 'Select',
+      cancelText: 'Cancel',
+    );
+    if (selectedDate == null) return;
+    final date = '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
+    final orders = List<Map<String, dynamic>>.from(MyOrdersPage.ordersNotifier.value);
+    final order = Map<String, dynamic>.from(orders[index]);
+    order['return_date'] = date;
+    orders[index] = order;
+    MyOrdersPage.ordersNotifier.value = orders;
+  }
+
   void _changeQuantity(int index, int change) {
     final orders = List<Map<String, dynamic>>.from(
       MyOrdersPage.ordersNotifier.value,
@@ -210,6 +244,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             ),
           ),
           const SizedBox(height: 8),
+          _buildAddressCard(),
+          const SizedBox(height: 12),
           _buildSummaryCard(orders),
         ],
         if (submittedOrders.isNotEmpty) ...[
@@ -232,6 +268,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   Widget _buildOrderCard(Map<String, dynamic> order, int index) {
     final book = order['book'] as Book;
     final quantity = order['quantity'] as int;
+    final returnDate = order['return_date'] as String?;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -282,7 +319,20 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                     fontSize: 12,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () => _pickReturnDate(index),
+                  icon: const Icon(Icons.calendar_month_outlined, size: 16),
+                  label: Text(returnDate ?? 'Choose return date'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white54),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    textStyle: const TextStyle(fontSize: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -358,6 +408,16 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                     fontSize: 12,
                   ),
                 ),
+                if (order['return_date'] != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Return date: ${order['return_date']}',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -366,10 +426,6 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                     _statusChip(
                       text: order['status'] as String,
                       color: AppColors.accent,
-                    ),
-                    _statusChip(
-                      text: order['payment'] as String,
-                      color: AppColors.success,
                     ),
                   ],
                 ),
@@ -446,6 +502,37 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     );
   }
 
+  Widget _buildAddressCard() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.secondary.withValues(alpha: 0.16)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Delivery address',
+            style: TextStyle(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _addressController,
+            decoration: InputDecoration(
+              hintText: 'Enter your address',
+              prefixIcon: const Icon(Icons.location_on_outlined),
+              filled: true,
+              fillColor: AppColors.background,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSummaryCard(List<Map<String, dynamic>> orders) {
     final total = _total(orders);
     return Container(
@@ -495,10 +582,18 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: () {
+                final address = _addressController.text.trim();
+                final missingDate = orders.any((order) => order['return_date'] == null);
+                if (address.isEmpty || missingDate) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(address.isEmpty ? 'Please enter your address' : 'Please choose a return date for every book')),
+                  );
+                  return;
+                }
                 AppRouter.push(
                   context,
                   AppRouter.payment,
-                  arguments: total,
+                  arguments: {'total': total, 'address': address},
                 );
               },
               icon: const Icon(Icons.arrow_forward_rounded),

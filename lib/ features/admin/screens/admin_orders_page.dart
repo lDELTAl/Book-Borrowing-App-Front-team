@@ -13,9 +13,9 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   String orderFilter = 'All';
   String paymentFilter = 'All';
   final orders = <Map<String, String>>[
-    {'id': '#101', 'borrower': 'Ahmed Al-Mohammad', 'books': '1984 × 1', 'payment': 'Paid', 'status': 'Sent'},
-    {'id': '#102', 'borrower': 'Sara Al-Ali', 'books': 'Clean Code × 1', 'payment': 'Unpaid', 'status': 'Preparing'},
-    {'id': '#103', 'borrower': 'Khaled Omar', 'books': 'Sapiens × 2', 'payment': 'Paid', 'status': 'Received'},
+    {'id': '#101', 'borrower': 'Ahmed Al-Mohammad', 'books': '1984 × 1', 'return_date': '2026-12-25', 'payment': 'Paid', 'status': 'Sent'},
+    {'id': '#102', 'borrower': 'Sara Al-Ali', 'books': 'Clean Code × 1', 'return_date': '2026-12-30', 'payment': 'Unpaid', 'status': 'Preparing'},
+    {'id': '#103', 'borrower': 'Khaled Omar', 'books': 'Sapiens × 2', 'return_date': '2027-01-05', 'payment': 'Paid', 'status': 'Received'},
   ];
 
   List<Map<String, String>> get filteredOrders => orders.where((order) => (orderFilter == 'All' || order['status'] == orderFilter) && (paymentFilter == 'All' || order['payment'] == paymentFilter)).toList();
@@ -38,7 +38,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   }
 
   Widget _ordersTable() {
-    return Container(decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade300)), child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary), columns: const [DataColumn(label: Text('Order ID')), DataColumn(label: Text('Borrower')), DataColumn(label: Text('Books')), DataColumn(label: Text('Payment Status')), DataColumn(label: Text('Order Status'))], rows: filteredOrders.map((order) => DataRow(cells: [DataCell(Text(order['id']!)), DataCell(Text(order['borrower']!)), DataCell(Text(order['books']!)), DataCell(_statusDropdown(order, 'payment', ['Paid', 'Unpaid'])), DataCell(_statusDropdown(order, 'status', ['Pending approval', 'Preparing', 'Sent', 'Received']))])).toList())));
+    return Container(decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade300)), child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary), columns: const [DataColumn(label: Text('Order ID')), DataColumn(label: Text('Borrower')), DataColumn(label: Text('Books')), DataColumn(label: Text('Return Date')), DataColumn(label: Text('Payment Status')), DataColumn(label: Text('Order Status'))], rows: filteredOrders.map((order) => DataRow(cells: [DataCell(Text(order['id']!)), DataCell(Text(order['borrower']!)), DataCell(Text(order['books']!)), DataCell(Text(order['return_date']!)), DataCell(_statusDropdown(order, 'payment', ['Paid', 'Unpaid'])), DataCell(_statusDropdown(order, 'status', ['Pending approval', 'Preparing', 'Sent', 'Received']))])).toList())));
   }
 
   Widget _statusDropdown(Map<String, String> order, String field, List<String> values) {

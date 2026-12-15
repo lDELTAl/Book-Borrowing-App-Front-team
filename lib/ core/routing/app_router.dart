@@ -58,10 +58,12 @@ class AppRouter {
       case myOrders:
         return _page(const MyOrdersPage());
       case payment:
-        final totalAmount = settings.arguments;
+        final arguments = settings.arguments;
+        final data = arguments is Map ? arguments : <String, dynamic>{};
         return _page(
           PaymentPage(
-            totalAmount: totalAmount is double ? totalAmount : 0,
+            totalAmount: data['total'] is double ? data['total'] as double : 0,
+            address: data['address'] as String? ?? '',
           ),
         );
       case profile:

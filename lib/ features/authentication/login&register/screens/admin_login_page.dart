@@ -8,10 +8,8 @@ class AdminLoginPage extends StatefulWidget {
   @override
   State<AdminLoginPage> createState() => _AdminLoginPageState();
 }
-
 class _AdminLoginPageState extends State<AdminLoginPage> {
   final formKey = GlobalKey<FormState>();
-
   final phoneOrEmailController = TextEditingController();
   final passwordController = TextEditingController();
 
