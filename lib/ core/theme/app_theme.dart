@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
-
 class AppTheme {
+  // إعدادات الشكل العام الفاتح للتطبيق.
   static ThemeData lightTheme = ThemeData(
+    // استخدام تصميم Material 3 الحديث.
     useMaterial3: true,
+    // لون الخلفية الافتراضي للصفحات.
     scaffoldBackgroundColor: AppColors.background,
+    // الألوان الرئيسية التي تستخدمها مكونات التطبيق.
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       primary: AppColors.primary,
@@ -12,12 +15,14 @@ class AppTheme {
       surface: AppColors.surface,
       error: AppColors.error,
     ),
+    // الشكل الافتراضي لشريط العنوان.
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
     ),
+    // الشكل الافتراضي للأزرار المرتفعة.
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.secondary,
@@ -28,6 +33,7 @@ class AppTheme {
         ),
       ),
     ),
+    // شكل حقول الإدخال، وإطارها قبل وأثناء الكتابة.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.surface,
