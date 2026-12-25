@@ -2,6 +2,7 @@ import '../../ core/ network/api_client.dart';
 import '../../ core/ network/api_configuration.dart';
 import '../../ core/storage/token_storage.dart';
 import '../models/book.dart';
+import '../models/category.dart';
 import 'book_service.dart';
 import 'category_service.dart';
 import 'library_catalog_store.dart';
@@ -45,18 +46,35 @@ class LibraryCatalogRepository {
   final CategoryService _categories;
 
   Future<void> refresh() async {
+    await Future.wait<void>([_refreshBooks(), refreshCategories()]);
+  }
+
+  Future<void> _refreshBooks() async {
     _catalog.setLoading();
     try {
-      final booksFuture = _books.fetchBooks(authenticated: true);
-      final categoriesFuture = _categories.fetchCategories(authenticated: true);
-      final books = await booksFuture;
-      final categories = await categoriesFuture;
-      _catalog.replaceCategories(categories);
+      final books = await _books.fetchBooks(authenticated: true);
       _catalog.replaceBooks(books);
     } catch (error) {
       _catalog.setError(_errorMessage(error));
       rethrow;
     }
+  }
+
+  Future<void> refreshCategories() async {
+    _catalog.setCategoriesLoading();
+    try {
+      final categories = await _categories.fetchCategories(authenticated: true);
+      _catalog.replaceCategories(categories);
+    } catch (error) {
+      _catalog.setCategoriesError(_errorMessage(error));
+      rethrow;
+    }
+  }
+
+  Future<Category> createCategory(String name) async {
+    final category = await _categories.createCategory(name);
+    _catalog.addCategory(category);
+    return category;
   }
 
   Future<Book> createBook(Book book) => _books.createBook(book);

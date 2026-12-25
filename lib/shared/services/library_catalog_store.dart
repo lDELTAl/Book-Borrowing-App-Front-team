@@ -17,12 +17,26 @@ class LibraryCatalogStore {
   final ValueNotifier<CatalogLoadState> stateNotifier =
       ValueNotifier<CatalogLoadState>(CatalogLoadState.idle);
   final ValueNotifier<String?> errorNotifier = ValueNotifier<String?>(null);
+  final ValueNotifier<CatalogLoadState> categoriesStateNotifier =
+      ValueNotifier<CatalogLoadState>(CatalogLoadState.idle);
+  final ValueNotifier<String?> categoriesErrorNotifier =
+      ValueNotifier<String?>(null);
   Map<String, int> _categoryIdsByName = const {};
 
   List<Book> get books => booksNotifier.value;
   List<String> get categories => categoriesNotifier.value;
 
   int? categoryIdFor(String name) => _categoryIdsByName[name];
+
+  void setCategoriesLoading() {
+    categoriesErrorNotifier.value = null;
+    categoriesStateNotifier.value = CatalogLoadState.loading;
+  }
+
+  void setCategoriesError(String message) {
+    categoriesErrorNotifier.value = message;
+    categoriesStateNotifier.value = CatalogLoadState.error;
+  }
 
   void setLoading() {
     errorNotifier.value = null;
@@ -46,7 +60,25 @@ class LibraryCatalogStore {
     _categoryIdsByName = Map<String, int>.unmodifiable({
       for (final category in records) category.name: category.id,
     });
-    stateNotifier.value = CatalogLoadState.loaded;
+    categoriesErrorNotifier.value = null;
+    categoriesStateNotifier.value = CatalogLoadState.loaded;
+  }
+
+  void addCategory(model.Category category) {
+    if (categories.any(
+      (name) => name.toLowerCase() == category.name.toLowerCase(),
+    )) {
+      return;
+    }
+    final updated = [...categories, category.name]
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    categoriesNotifier.value = List<String>.unmodifiable(updated);
+    _categoryIdsByName = Map<String, int>.unmodifiable({
+      ..._categoryIdsByName,
+      category.name: category.id,
+    });
+    categoriesErrorNotifier.value = null;
+    categoriesStateNotifier.value = CatalogLoadState.loaded;
   }
 
   void saveBook(Book book) {

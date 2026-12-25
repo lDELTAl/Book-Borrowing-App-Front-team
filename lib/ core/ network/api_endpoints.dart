@@ -10,6 +10,7 @@ class ApiEndpoints {
   static const currentUser = 'currentUser';
   static const books = 'books';
   static const categories = 'categories';
+  static const createCategory = 'createCategory';
   static const orders = 'orders';
   static const createOrder = 'createOrder';
   static const adminOrders = 'adminOrders';

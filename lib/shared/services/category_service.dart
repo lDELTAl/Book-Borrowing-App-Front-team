@@ -18,6 +18,23 @@ class CategoryService {
         .toList();
   }
 
+  Future<Category> createCategory(String name) async {
+    final response = await apiClient.post(
+      endpoints.path(ApiEndpoints.createCategory),
+      body: {'name': name},
+      authenticated: true,
+    );
+    final data = response is Map && response['data'] is Map
+        ? response['data']
+        : response;
+    if (data is Map<String, dynamic>) return Category.fromJson(data);
+    if (data is Map) {
+      return Category.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw const FormatException(
+        'Expected a JSON category object from the API.');
+  }
+
   List<Map<String, dynamic>> _records(dynamic response) {
     final data = response is Map ? response['data'] : response;
     if (data is! List) {

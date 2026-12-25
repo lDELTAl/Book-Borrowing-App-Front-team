@@ -16,6 +16,7 @@ class ApiConfiguration {
     ApiEndpoints.currentUser: 'auth/users/me',
     ApiEndpoints.books: 'books',
     ApiEndpoints.categories: 'categories',
+    ApiEndpoints.createCategory: 'admin/categories',
     ApiEndpoints.createBook: 'admin/books',
     ApiEndpoints.updateBook: 'admin/books/{id}',
   });

@@ -25,6 +25,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
   final _formKey = GlobalKey<FormState>();
   LibraryCatalogRepository? _catalogRepository;
   bool _isSavingBook = false;
+  bool _isSavingCategory = false;
 
   List<String> get categories => LibraryCatalogStore.instance.categories;
   List<Book> get books => LibraryCatalogStore.instance.books;
@@ -39,6 +40,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
     if (_catalogRepository == null) {
       LibraryCatalogStore.instance
           .setError(ApiConfiguration.configurationError);
+      LibraryCatalogStore.instance
+          .setCategoriesError(ApiConfiguration.configurationError);
     } else {
       _loadCatalog();
     }
@@ -46,6 +49,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
     LibraryCatalogStore.instance.categoriesNotifier
         .addListener(_onCatalogChanged);
     LibraryCatalogStore.instance.stateNotifier.addListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.categoriesStateNotifier
+        .addListener(_onCatalogChanged);
   }
 
   void _onCatalogChanged() {
@@ -67,6 +72,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
     LibraryCatalogStore.instance.categoriesNotifier
         .removeListener(_onCatalogChanged);
     LibraryCatalogStore.instance.stateNotifier
+        .removeListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.categoriesStateNotifier
         .removeListener(_onCatalogChanged);
     super.dispose();
   }
@@ -111,6 +118,86 @@ class _AdminHomePageState extends State<AdminHomePage> {
       await _catalogRepository?.refresh();
     } catch (_) {
       // The catalog state stores the readable error for the page to display.
+    }
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      await _catalogRepository?.refreshCategories();
+    } catch (_) {
+      // The category state stores the readable error for the form.
+    }
+  }
+
+  Future<void> _showAddCategoryDialog() async {
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add Category'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 100,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Category name',
+            hintText: 'For example: Literature',
+          ),
+          onSubmitted: (value) {
+            if (value.trim().isNotEmpty) {
+              Navigator.of(dialogContext).pop(value.trim());
+            }
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.trim().isEmpty || !mounted) return;
+
+    final repository = _catalogRepository;
+    if (repository == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ApiConfiguration.configurationError)),
+      );
+      return;
+    }
+
+    setState(() => _isSavingCategory = true);
+    try {
+      final category = await repository.createCategory(name.trim());
+      if (!mounted) return;
+      setState(() => selectedCategory = category.name);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Category "${category.name}" added.')),
+      );
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not add category: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingCategory = false);
     }
   }
 
@@ -305,6 +392,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
 
   Widget _bookForm() {
     final editing = editingId != null;
+    final catalog = LibraryCatalogStore.instance;
+    final categoryState = catalog.categoriesStateNotifier.value;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -323,21 +412,63 @@ class _AdminHomePageState extends State<AdminHomePage> {
             const SizedBox(height: 16),
             _field(_titleController, 'Book Title'),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-                initialValue: categories.contains(selectedCategory)
-                    ? selectedCategory
-                    : null,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: categories
-                    .map((item) =>
-                        DropdownMenuItem(value: item, child: Text(item)))
-                    .toList(),
-                onChanged: categories.isEmpty
+            Row(children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: categories.contains(selectedCategory)
+                      ? selectedCategory
+                      : null,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: categories
+                      .map((item) =>
+                          DropdownMenuItem(value: item, child: Text(item)))
+                      .toList(),
+                  onChanged: categories.isEmpty
+                      ? null
+                      : (value) =>
+                          setState(() => selectedCategory = value ?? ''),
+                  hint: Text(categories.isEmpty
+                      ? categoryState == CatalogLoadState.loading
+                          ? 'Loading categories...'
+                          : 'No categories yet'
+                      : 'Select a category'),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Add category',
+                onPressed: _isSavingCategory ||
+                        categoryState == CatalogLoadState.loading
                     ? null
-                    : (value) => setState(() => selectedCategory = value ?? ''),
-                hint: Text(categories.isEmpty
-                    ? 'No categories loaded yet'
-                    : 'Select a category')),
+                    : _showAddCategoryDialog,
+                icon: _isSavingCategory
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.add_circle_outline),
+              ),
+            ]),
+            if (categoryState == CatalogLoadState.error)
+              Row(children: [
+                Expanded(
+                  child: Text(
+                    catalog.categoriesErrorNotifier.value ??
+                        'Could not load categories.',
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _loadCategories,
+                  child: const Text('Retry'),
+                ),
+              ])
+            else if (categoryState == CatalogLoadState.loaded &&
+                categories.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text('No categories yet. Use + to add the first one.'),
+              ),
             const SizedBox(height: 12),
             _field(_authorController, 'Author'),
             const SizedBox(height: 12),
