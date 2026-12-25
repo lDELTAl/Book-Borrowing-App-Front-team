@@ -5,6 +5,7 @@ import '../../../../ core/ network/api_configuration.dart';
 import '../../../../ core/routing/app_router.dart';
 import '../../../../ core/storage/token_storage.dart';
 import '../ services/auth_service.dart';
+import '../ services/auth_session_store.dart';
 
 class UserLoginPage extends StatefulWidget {
   const UserLoginPage({super.key});
@@ -82,6 +83,7 @@ class _UserLoginPageState extends State<UserLoginPage> {
         setState(() => _errorMessage = 'This account is not a reader account.');
         return;
       }
+      AuthSessionStore.instance.setUser(session.user);
       AppRouter.replaceAndClear(context, AppRouter.userHome);
     } on ApiException catch (error) {
       if (mounted) setState(() => _errorMessage = error.message);

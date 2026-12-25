@@ -9,19 +9,35 @@ class BookApiService {
   final ApiClient apiClient;
   final ApiEndpoints endpoints;
 
-  Future<List<Book>> fetchBooks({bool authenticated = false}) async {
-    final response = await apiClient.get(
-      endpoints.path(ApiEndpoints.books),
-      authenticated: authenticated,
-    );
-    final data = response is Map ? response['data'] : response;
-    if (data is! List) {
-      throw const FormatException('Expected a list of books from the API.');
-    }
-    return data
-        .whereType<Map>()
-        .map((record) => Book.fromJson(Map<String, dynamic>.from(record)))
-        .toList();
+  Future<List<Book>> fetchBooks({
+    bool authenticated = false,
+    int limit = 100,
+  }) async {
+    final books = <Book>[];
+    var page = 1;
+    var lastPage = 1;
+
+    do {
+      final response = await apiClient.get(
+        endpoints.path(ApiEndpoints.books),
+        query: {'page': '$page', 'limit': '$limit'},
+        authenticated: authenticated,
+      );
+      final data = response is Map ? response['data'] : response;
+      if (data is! List) {
+        throw const FormatException('Expected a list of books from the API.');
+      }
+      books.addAll(data
+          .whereType<Map>()
+          .map((record) => Book.fromJson(Map<String, dynamic>.from(record))));
+
+      final pagination = response is Map ? response['pagination'] : null;
+      final pages = pagination is Map ? pagination['pages'] : null;
+      lastPage = pages == null ? page : _asInt(pages);
+      page++;
+    } while (page <= lastPage);
+
+    return books;
   }
 
   Future<Book> createBook(Book book) async {
@@ -34,7 +50,7 @@ class BookApiService {
   }
 
   Future<Book> updateBook(Book book) async {
-    final response = await apiClient.put(
+    final response = await apiClient.patch(
       endpoints.path(
         ApiEndpoints.updateBook,
         parameters: {'id': book.id.toString()},
@@ -53,6 +69,9 @@ class BookApiService {
     if (data is Map) return Map<String, dynamic>.from(data);
     throw const FormatException('Expected a JSON book object from the API.');
   }
+
+  int _asInt(dynamic value) =>
+      value is int ? value : int.tryParse(value?.toString() ?? '') ?? 1;
 }
 
 class FavoriteService {

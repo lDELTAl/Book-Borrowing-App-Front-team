@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
+import '../../../ core/ network/api_client.dart';
+import '../../../ core/ network/api_configuration.dart';
 import '../../../shared/models/book.dart';
 import '../../../shared/services/library_catalog_store.dart';
+import '../../../shared/services/library_catalog_repository.dart';
 import '../widgets/admin_shell.dart';
 
 class AdminHomePage extends StatefulWidget {
@@ -20,6 +23,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
   final _descriptionController = TextEditingController();
   final _imageUrlController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  LibraryCatalogRepository? _catalogRepository;
+  bool _isSavingBook = false;
 
   List<String> get categories => LibraryCatalogStore.instance.categories;
   List<Book> get books => LibraryCatalogStore.instance.books;
@@ -30,6 +35,13 @@ class _AdminHomePageState extends State<AdminHomePage> {
   @override
   void initState() {
     super.initState();
+    _catalogRepository = LibraryCatalogRepository.fromConfiguration();
+    if (_catalogRepository == null) {
+      LibraryCatalogStore.instance
+          .setError(ApiConfiguration.configurationError);
+    } else {
+      _loadCatalog();
+    }
     LibraryCatalogStore.instance.booksNotifier.addListener(_onCatalogChanged);
     LibraryCatalogStore.instance.categoriesNotifier
         .addListener(_onCatalogChanged);
@@ -49,6 +61,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
     _priceController.dispose();
     _descriptionController.dispose();
     _imageUrlController.dispose();
+    _catalogRepository?.close();
     LibraryCatalogStore.instance.booksNotifier
         .removeListener(_onCatalogChanged);
     LibraryCatalogStore.instance.categoriesNotifier
@@ -93,23 +106,37 @@ class _AdminHomePageState extends State<AdminHomePage> {
     });
   }
 
-  void _saveBook() {
+  Future<void> _loadCatalog() async {
+    try {
+      await _catalogRepository?.refresh();
+    } catch (_) {
+      // The catalog state stores the readable error for the page to display.
+    }
+  }
+
+  Future<void> _saveBook() async {
     if (!_formKey.currentState!.validate()) return;
-    if (selectedCategory.isEmpty) {
+    final catalog = LibraryCatalogStore.instance;
+    final categoryId = catalog.categoryIdFor(selectedCategory);
+    if (selectedCategory.isEmpty || categoryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content:
-            Text('Categories will be available after the catalog is loaded.'),
+        content: Text('Choose a category loaded from the server first.'),
       ));
       return;
     }
+    final repository = _catalogRepository;
+    if (repository == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ApiConfiguration.configurationError)),
+      );
+      return;
+    }
     final book = Book(
-      id: editingId ??
-          (books.isEmpty
-              ? 1
-              : books.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1),
+      id: editingId ?? 0,
       title: _titleController.text.trim(),
       author: _authorController.text.trim(),
       category: selectedCategory,
+      categoryId: categoryId,
       quantity: int.parse(_quantityController.text.trim()),
       price: double.parse(_priceController.text.trim()),
       description: _descriptionController.text.trim(),
@@ -118,12 +145,33 @@ class _AdminHomePageState extends State<AdminHomePage> {
           : _imageUrlController.text.trim(),
     );
     final wasEditing = editingId != null;
-    LibraryCatalogStore.instance.saveBook(book);
-    setState(_resetForm);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(wasEditing
-            ? 'Book updated in this session'
-            : 'Book added to this session')));
+    setState(() => _isSavingBook = true);
+    try {
+      final savedBook = wasEditing
+          ? await repository.updateBook(book)
+          : await repository.createBook(book);
+      if (!mounted) return;
+      catalog.saveBook(savedBook);
+      setState(_resetForm);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(wasEditing
+              ? 'Book updated in the library.'
+              : 'Book added to the library.')));
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save book: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingBook = false);
+    }
   }
 
   @override
@@ -307,15 +355,30 @@ class _AdminHomePageState extends State<AdminHomePage> {
             const SizedBox(height: 12),
             _field(
               _imageUrlController,
-              'Cover image URL/path (optional)',
+              'Cover image URL (optional)',
               required: false,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) return null;
+                final uri = Uri.tryParse(value.trim());
+                return uri != null &&
+                        uri.hasAuthority &&
+                        (uri.scheme == 'http' || uri.scheme == 'https')
+                    ? null
+                    : 'Enter a valid http or https image URL';
+              },
             ),
             const SizedBox(height: 16),
             Row(children: [
               Expanded(
                   child: ElevatedButton(
-                      onPressed: _saveBook,
-                      child: Text(editing ? 'Update Book' : 'Save Book'))),
+                      onPressed: _isSavingBook ? null : _saveBook,
+                      child: _isSavingBook
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(editing ? 'Update Book' : 'Save Book'))),
               const SizedBox(width: 10),
               TextButton(
                   onPressed: () => setState(_resetForm),

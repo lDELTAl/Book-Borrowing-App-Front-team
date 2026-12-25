@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
+import '../../../ core/storage/token_storage.dart';
+import '../../authentication/login&register/models/user.dart';
+import '../../authentication/login&register/ services/auth_session_store.dart';
 import '../widgets/admin_shell.dart';
 
 class AdminProfilePage extends StatelessWidget {
@@ -40,22 +43,28 @@ class AdminProfilePage extends StatelessWidget {
                                         blurRadius: 14,
                                         offset: const Offset(0, 6))
                                   ]),
-                              child: const Column(children: [
-                                CircleAvatar(
+                              child: Column(children: [
+                                const CircleAvatar(
                                     radius: 44,
                                     backgroundColor: AppColors.accent,
                                     child: Icon(
                                         Icons.admin_panel_settings_outlined,
                                         color: AppColors.primary,
                                         size: 46)),
-                                SizedBox(height: 14),
-                                Text('Library Manager',
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold)),
-                                SizedBox(height: 5),
-                                Text('Damascus University Library',
+                                const SizedBox(height: 14),
+                                ValueListenableBuilder<User?>(
+                                    valueListenable:
+                                        AuthSessionStore.instance.userNotifier,
+                                    builder: (context, user, _) => Text(
+                                        user?.name.isNotEmpty == true
+                                            ? user!.name
+                                            : 'Library Manager',
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.bold))),
+                                const SizedBox(height: 5),
+                                const Text('Damascus University Library',
                                     style: TextStyle(
                                         color: Colors.white70, fontSize: 14))
                               ])),
@@ -66,18 +75,38 @@ class AdminProfilePage extends StatelessWidget {
                                   fontSize: 19,
                                   fontWeight: FontWeight.bold)),
                           const SizedBox(height: 12),
-                          _infoTile(
-                              Icons.person_outline, 'Name', 'Library Manager'),
-                          _infoTile(
-                              Icons.email_outlined, 'Email', 'Not connected'),
-                          _infoTile(Icons.badge_outlined, 'Account type',
-                              'Administrator / Owner'),
+                          ValueListenableBuilder<User?>(
+                              valueListenable:
+                                  AuthSessionStore.instance.userNotifier,
+                              builder: (context, user, _) => _infoTile(
+                                  Icons.person_outline,
+                                  'Name',
+                                  user?.name.isNotEmpty == true
+                                      ? user!.name
+                                      : 'Not available')),
+                          ValueListenableBuilder<User?>(
+                              valueListenable:
+                                  AuthSessionStore.instance.userNotifier,
+                              builder: (context, user, _) => _infoTile(
+                                  Icons.phone_outlined,
+                                  'Phone or email',
+                                  user?.phoneOrEmail.isNotEmpty == true
+                                      ? user!.phoneOrEmail
+                                      : 'Not available')),
+                          ValueListenableBuilder<User?>(
+                              valueListenable:
+                                  AuthSessionStore.instance.userNotifier,
+                              builder: (context, user, _) => _infoTile(
+                                  Icons.badge_outlined,
+                                  'Account type',
+                                  user?.role == 'admin'
+                                      ? 'Administrator / Owner'
+                                      : 'Reader')),
                           const SizedBox(height: 20),
                           SizedBox(
                               width: double.infinity,
                               child: OutlinedButton.icon(
-                                  onPressed: () => AppRouter.replaceAndClear(
-                                      context, AppRouter.login),
+                                  onPressed: () => _logout(context),
                                   icon: const Icon(Icons.logout),
                                   label: const Text('Log out'),
                                   style: OutlinedButton.styleFrom(
@@ -90,6 +119,14 @@ class AdminProfilePage extends StatelessWidget {
                                           borderRadius:
                                               BorderRadius.circular(14))))),
                         ])))));
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    AuthSessionStore.instance.clear();
+    await TokenStorage().clearToken();
+    if (context.mounted) {
+      AppRouter.replaceAndClear(context, AppRouter.login);
+    }
   }
 
   Widget _infoTile(IconData icon, String title, String value) {

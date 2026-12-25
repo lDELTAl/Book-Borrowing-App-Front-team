@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/category.dart' as model;
 import '../models/book.dart';
 
 enum CatalogLoadState { idle, loading, loaded, error }
@@ -16,9 +17,12 @@ class LibraryCatalogStore {
   final ValueNotifier<CatalogLoadState> stateNotifier =
       ValueNotifier<CatalogLoadState>(CatalogLoadState.idle);
   final ValueNotifier<String?> errorNotifier = ValueNotifier<String?>(null);
+  Map<String, int> _categoryIdsByName = const {};
 
   List<Book> get books => booksNotifier.value;
   List<String> get categories => categoriesNotifier.value;
+
+  int? categoryIdFor(String name) => _categoryIdsByName[name];
 
   void setLoading() {
     errorNotifier.value = null;
@@ -35,8 +39,13 @@ class LibraryCatalogStore {
     stateNotifier.value = CatalogLoadState.loaded;
   }
 
-  void replaceCategories(Iterable<String> categories) {
-    categoriesNotifier.value = List<String>.unmodifiable(categories);
+  void replaceCategories(Iterable<model.Category> categories) {
+    final records = categories.toList(growable: false);
+    categoriesNotifier.value =
+        List<String>.unmodifiable(records.map((category) => category.name));
+    _categoryIdsByName = Map<String, int>.unmodifiable({
+      for (final category in records) category.name: category.id,
+    });
     stateNotifier.value = CatalogLoadState.loaded;
   }
 

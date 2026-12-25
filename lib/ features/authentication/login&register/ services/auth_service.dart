@@ -51,6 +51,35 @@ class AuthService {
       },
     );
 
+    return _sessionFromResponse(response,
+        AuthAccountType.administrator == accountType ? 'admin' : 'reader');
+  }
+
+  /// Creates a borrower account using Laravel's registration contract.
+  Future<AuthSession> register({
+    required String name,
+    required String identifier,
+    required LoginIdentifierType identifierType,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final response = await _apiClient.post(
+      _endpoints.path(ApiEndpoints.register),
+      body: {
+        'name': name.trim(),
+        'type': identifierType.name,
+        'phone_or_email': identifier.trim(),
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+    );
+    return _sessionFromResponse(response, 'reader');
+  }
+
+  Future<AuthSession> _sessionFromResponse(
+    dynamic response,
+    String expectedRole,
+  ) async {
     final payload = _asMap(response);
     final data = _asMap(payload['data']);
     final rawUser = _asMap(data['user']);
@@ -62,8 +91,6 @@ class AuthService {
     }
 
     final user = User.fromJson(rawUser);
-    final expectedRole =
-        accountType == AuthAccountType.administrator ? 'admin' : 'reader';
     if (user.id == 0 || user.role != expectedRole) {
       throw const FormatException(
         'The login response did not include the expected account profile.',
@@ -76,16 +103,6 @@ class AuthService {
       accessToken: token,
       tokenType: (data['token_type'] ?? 'Bearer').toString(),
     );
-  }
-
-  Future<Map<String, dynamic>> register(
-    Map<String, dynamic> registration,
-  ) async {
-    final response = await _apiClient.post(
-      _endpoints.path(ApiEndpoints.register),
-      body: registration,
-    );
-    return _asMap(response);
   }
 
   Future<Map<String, dynamic>> currentUser() async {

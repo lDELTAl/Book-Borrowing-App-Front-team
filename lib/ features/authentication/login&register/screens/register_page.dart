@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
+import '../../../../ core/ network/api_client.dart';
+import '../../../../ core/ network/api_configuration.dart';
 import '../../../../ core/routing/app_router.dart';
+import '../../../../ core/storage/token_storage.dart';
+import '../ services/auth_service.dart';
+import '../ services/auth_session_store.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -15,8 +20,31 @@ class _RegisterPageState extends State<RegisterPage> {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
 
+  final _tokenStorage = TokenStorage();
+  ApiClient? _apiClient;
+  AuthService? _authService;
+  bool _isSubmitting = false;
+  String? _errorMessage;
+
   bool isPasswordVisible = false;
   bool isConfirmPasswordVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final baseUri = ApiConfiguration.baseUri;
+    if (baseUri != null) {
+      _apiClient = ApiClient(
+        baseUri: baseUri,
+        tokenStorage: _tokenStorage,
+      );
+      _authService = AuthService(
+        apiClient: _apiClient!,
+        endpoints: ApiConfiguration.endpoints,
+        tokenStorage: _tokenStorage,
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -24,7 +52,72 @@ class _RegisterPageState extends State<RegisterPage> {
     phoneOrEmailController.dispose();
     passwordController.dispose();
     confirmPasswordController.dispose();
+    _apiClient?.close();
     super.dispose();
+  }
+
+  Future<void> _submitRegistration() async {
+    if (_isSubmitting || !formKey.currentState!.validate()) return;
+
+    final authService = _authService;
+    if (authService == null) {
+      setState(() => _errorMessage = ApiConfiguration.configurationError);
+      return;
+    }
+
+    final identifier = phoneOrEmailController.text.trim();
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final session = await authService.register(
+        name: nameController.text,
+        identifier: identifier,
+        identifierType: identifier.contains('@')
+            ? LoginIdentifierType.email
+            : LoginIdentifierType.phone,
+        password: passwordController.text,
+        passwordConfirmation: confirmPasswordController.text,
+      );
+
+      if (!mounted) return;
+      if (session.user.role != 'reader') {
+        setState(() =>
+            _errorMessage = 'The API returned an unexpected account type.');
+        return;
+      }
+      AuthSessionStore.instance.setUser(session.user);
+      AppRouter.replaceAndClear(context, AppRouter.userHome);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _errorMessage = _apiErrorMessage(error));
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _errorMessage = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+            () => _errorMessage = 'Account creation failed. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  String _apiErrorMessage(ApiException error) {
+    final details = error.details;
+    if (details is Map) {
+      final errors = details['errors'];
+      if (errors is Map) {
+        final messages = errors.values
+            .map((value) => value is List ? value.firstOrNull : value)
+            .whereType<String>()
+            .where((message) => message.trim().isNotEmpty)
+            .toList();
+        if (messages.isNotEmpty) return messages.join('\n');
+      }
+    }
+    return error.message;
   }
 
   @override
@@ -94,8 +187,8 @@ class _RegisterPageState extends State<RegisterPage> {
                           return 'Email must end with @gmail.com';
                         }
                       } else {
-                        if (!RegExp(r'^\d{10}$').hasMatch(input)) {
-                          return 'Phone number must contain exactly 10 digits';
+                        if (!RegExp(r'^09[0-9]{8}$').hasMatch(input)) {
+                          return 'Phone number must start with 09 and contain 10 digits';
                         }
                       }
 
@@ -130,6 +223,9 @@ class _RegisterPageState extends State<RegisterPage> {
 
                       if (value.length < 8) {
                         return 'Password must be at least 8 characters';
+                      }
+                      if (value.length > 72) {
+                        return 'Password must not exceed 72 characters';
                       }
 
                       return null;
@@ -170,16 +266,33 @@ class _RegisterPageState extends State<RegisterPage> {
                     },
                   ),
                   const SizedBox(height: 35),
+                  if (_errorMessage != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(color: AppColors.error),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     height: 58,
                     child: ElevatedButton(
-                      onPressed: () {
-                        if (formKey.currentState!.validate()) {
-                          AppRouter.replace(context, AppRouter.loading);
-                        }
-                      },
-                      child: const Text('Create Account'),
+                      onPressed: _isSubmitting ? null : _submitRegistration,
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Create Account'),
                     ),
                   ),
                 ],

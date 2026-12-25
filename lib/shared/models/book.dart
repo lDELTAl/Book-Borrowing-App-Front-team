@@ -5,6 +5,7 @@ class Book {
   final String title;
   final String author;
   final String category;
+  final int? categoryId;
   final int quantity;
   final double price;
   final String description;
@@ -15,6 +16,7 @@ class Book {
     required this.title,
     required this.author,
     required this.category,
+    this.categoryId,
     required this.quantity,
     required this.price,
     required this.description,
@@ -45,11 +47,14 @@ class Book {
     final category = rawCategory is Map
         ? (rawCategory['name'] ?? rawCategory['title'] ?? '').toString()
         : rawCategory.toString();
+    final rawCategoryId =
+        json['category_id'] ?? (rawCategory is Map ? rawCategory['id'] : null);
     return Book(
       id: _asInt(json['id']),
       title: (json['title'] ?? '').toString(),
       author: (json['author'] ?? '').toString(),
       category: category,
+      categoryId: rawCategoryId == null ? null : _asInt(rawCategoryId),
       quantity: _asInt(
         json['quantity'] ??
             json['available_quantity'] ??
@@ -65,7 +70,7 @@ class Book {
         if (id > 0) 'id': id,
         'title': title,
         'author': author,
-        'category': category,
+        if (categoryId != null) 'category_id': categoryId,
         'quantity': quantity,
         'price': price,
         'description': description,

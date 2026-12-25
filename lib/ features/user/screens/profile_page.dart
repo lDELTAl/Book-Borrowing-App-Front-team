@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
+import '../../../ core/storage/token_storage.dart';
+import '../../authentication/login&register/models/user.dart';
+import '../../authentication/login&register/ services/auth_session_store.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -41,9 +44,9 @@ class ProfilePage extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Column(
+              child: Column(
                 children: [
-                  CircleAvatar(
+                  const CircleAvatar(
                     radius: 42,
                     backgroundColor: AppColors.accent,
                     child: Icon(
@@ -52,17 +55,22 @@ class ProfilePage extends StatelessWidget {
                       size: 44,
                     ),
                   ),
-                  SizedBox(height: 14),
-                  Text(
-                    'Library Member',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
+                  const SizedBox(height: 14),
+                  ValueListenableBuilder<User?>(
+                    valueListenable: AuthSessionStore.instance.userNotifier,
+                    builder: (context, user, _) => Text(
+                      user?.name.isNotEmpty == true
+                          ? user!.name
+                          : 'Library Member',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                  SizedBox(height: 5),
-                  Text(
+                  const SizedBox(height: 5),
+                  const Text(
                     'Damascus University Library',
                     style: TextStyle(
                       color: Colors.white70,
@@ -82,28 +90,40 @@ class ProfilePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            _infoTile(
-              icon: Icons.person_outline,
-              title: 'Name',
-              value: 'Library Member',
+            ValueListenableBuilder<User?>(
+              valueListenable: AuthSessionStore.instance.userNotifier,
+              builder: (context, user, _) => _infoTile(
+                icon: Icons.person_outline,
+                title: 'Name',
+                value: user?.name.isNotEmpty == true
+                    ? user!.name
+                    : 'Not available',
+              ),
             ),
-            _infoTile(
-              icon: Icons.phone_outlined,
-              title: 'Phone or email',
-              value: 'Not available yet',
+            ValueListenableBuilder<User?>(
+              valueListenable: AuthSessionStore.instance.userNotifier,
+              builder: (context, user, _) => _infoTile(
+                icon: Icons.phone_outlined,
+                title: 'Phone or email',
+                value: user?.phoneOrEmail.isNotEmpty == true
+                    ? user!.phoneOrEmail
+                    : 'Not available',
+              ),
             ),
-            _infoTile(
-              icon: Icons.badge_outlined,
-              title: 'Account type',
-              value: 'Reader',
+            ValueListenableBuilder<User?>(
+              valueListenable: AuthSessionStore.instance.userNotifier,
+              builder: (context, user, _) => _infoTile(
+                icon: Icons.badge_outlined,
+                title: 'Account type',
+                value:
+                    user?.role == 'admin' ? 'Administrator / Owner' : 'Reader',
+              ),
             ),
             const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () {
-                  AppRouter.replaceAndClear(context, AppRouter.login);
-                },
+                onPressed: () => _logout(context),
                 icon: const Icon(Icons.logout),
                 label: const Text('Log out'),
                 style: OutlinedButton.styleFrom(
@@ -160,6 +180,14 @@ class ProfilePage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    AuthSessionStore.instance.clear();
+    await TokenStorage().clearToken();
+    if (context.mounted) {
+      AppRouter.replaceAndClear(context, AppRouter.login);
+    }
   }
 
   Widget _infoTile({

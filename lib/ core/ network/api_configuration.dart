@@ -14,6 +14,10 @@ class ApiConfiguration {
     ApiEndpoints.register: 'auth/register',
     ApiEndpoints.logout: 'auth/logout',
     ApiEndpoints.currentUser: 'auth/users/me',
+    ApiEndpoints.books: 'books',
+    ApiEndpoints.categories: 'categories',
+    ApiEndpoints.createBook: 'admin/books',
+    ApiEndpoints.updateBook: 'admin/books/{id}',
   });
 
   static Uri? get baseUri {

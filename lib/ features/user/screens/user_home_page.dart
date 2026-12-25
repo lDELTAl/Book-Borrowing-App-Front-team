@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../ core/constants/app_colors.dart';
+import '../../../ core/ network/api_configuration.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
 import '../../../shared/services/inventory_service.dart';
 import '../../../shared/services/library_catalog_store.dart';
+import '../../../shared/services/library_catalog_repository.dart';
 
 class UserHomePage extends StatefulWidget {
   const UserHomePage({super.key});
@@ -23,6 +25,7 @@ class _UserHomePageState extends State<UserHomePage> {
 
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  LibraryCatalogRepository? _catalogRepository;
 
   @override
   void initState() {
@@ -33,6 +36,20 @@ class _UserHomePageState extends State<UserHomePage> {
         .addListener(_onCatalogChanged);
     LibraryCatalogStore.instance.stateNotifier.addListener(_onCatalogChanged);
     InventoryService.instance.versionNotifier.addListener(_onInventoryChanged);
+    _catalogRepository = LibraryCatalogRepository.fromConfiguration();
+    if (_catalogRepository == null) {
+      _catalog.setError(ApiConfiguration.configurationError);
+    } else {
+      _loadCatalog();
+    }
+  }
+
+  Future<void> _loadCatalog() async {
+    try {
+      await _catalogRepository?.refresh();
+    } catch (_) {
+      // The catalog state keeps the readable error for the empty-state UI.
+    }
   }
 
   void _onCatalogChanged() {
@@ -56,6 +73,7 @@ class _UserHomePageState extends State<UserHomePage> {
         .removeListener(_onInventoryChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _catalogRepository?.close();
     super.dispose();
   }
 
@@ -85,6 +103,7 @@ class _UserHomePageState extends State<UserHomePage> {
         title: book.title,
         author: book.author,
         category: book.category,
+        categoryId: book.categoryId,
         quantity: available,
         price: book.price,
         description: book.description,
@@ -221,18 +240,37 @@ class _UserHomePageState extends State<UserHomePage> {
                       child: _catalog.stateNotifier.value ==
                               CatalogLoadState.loading
                           ? const CircularProgressIndicator()
-                          : Text(
-                              _catalog.stateNotifier.value ==
-                                      CatalogLoadState.error
-                                  ? _catalog.errorNotifier.value ??
-                                      'Could not load the catalog.'
-                                  : books.isEmpty
+                          : _catalog.stateNotifier.value ==
+                                  CatalogLoadState.error
+                              ? Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 24),
+                                      child: Text(
+                                        _catalog.errorNotifier.value ??
+                                            'Could not load the catalog.',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                            color: Colors.grey, fontSize: 15),
+                                      ),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: _loadCatalog,
+                                      icon: const Icon(Icons.refresh),
+                                      label: const Text('Try again'),
+                                    ),
+                                  ],
+                                )
+                              : Text(
+                                  books.isEmpty
                                       ? 'No books are available yet.'
                                       : 'No matching books found',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  color: Colors.grey, fontSize: 15),
-                            ),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      color: Colors.grey, fontSize: 15),
+                                ),
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
