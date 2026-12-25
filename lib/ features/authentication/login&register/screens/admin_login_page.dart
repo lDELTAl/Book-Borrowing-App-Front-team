@@ -128,8 +128,8 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                         return 'Email must end with @gmail.com';
                       }
                     } else {
-                      if (!RegExp(r'^\d{10}$').hasMatch(input)) {
-                        return 'Phone number must contain exactly 10 digits';
+                      if (!RegExp(r'^09[0-9]{8}$').hasMatch(input)) {
+                        return 'Phone number must start with 09 and contain 10 digits';
                       }
                     }
 

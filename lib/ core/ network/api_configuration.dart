@@ -1,0 +1,41 @@
+import 'api_endpoints.dart';
+
+/// Runtime API configuration supplied with --dart-define=API_BASE_URL=...
+/// The value should include Laravel's /api/ prefix, for example:
+/// http://10.0.2.2:8000/api/
+class ApiConfiguration {
+  ApiConfiguration._();
+
+  static const String baseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static const ApiEndpoints endpoints = ApiEndpoints({
+    ApiEndpoints.login: 'auth/login',
+    ApiEndpoints.adminLogin: 'auth/admin/login',
+    ApiEndpoints.register: 'auth/register',
+    ApiEndpoints.logout: 'auth/logout',
+    ApiEndpoints.currentUser: 'auth/users/me',
+  });
+
+  static Uri? get baseUri {
+    final configured = baseUrl.trim();
+    if (configured.isEmpty) return null;
+
+    final uri = Uri.tryParse(configured);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        !uri.pathSegments.contains('api')) {
+      return null;
+    }
+    return uri;
+  }
+
+  static String get configurationError {
+    if (baseUrl.trim().isEmpty) {
+      return 'API address is not configured. Run with '
+          '--dart-define=API_BASE_URL=http://<host>:<port>/api/.';
+    }
+    return 'API_BASE_URL must be a valid http or https URL including /api/.';
+  }
+}

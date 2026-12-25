@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
+import '../../../../ core/ network/api_client.dart';
+import '../../../../ core/ network/api_configuration.dart';
 import '../../../../ core/routing/app_router.dart';
+import '../../../../ core/storage/token_storage.dart';
+import '../ services/auth_service.dart';
 
 class UserLoginPage extends StatefulWidget {
   const UserLoginPage({super.key});
@@ -15,13 +19,81 @@ class _UserLoginPageState extends State<UserLoginPage> {
   final phoneOrEmailController = TextEditingController();
   final passwordController = TextEditingController();
 
+  final _tokenStorage = TokenStorage();
+  ApiClient? _apiClient;
+  AuthService? _authService;
+  bool _isSubmitting = false;
+  String? _errorMessage;
+
   bool isPasswordVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final baseUri = ApiConfiguration.baseUri;
+    if (baseUri != null) {
+      _apiClient = ApiClient(
+        baseUri: baseUri,
+        tokenStorage: _tokenStorage,
+      );
+      _authService = AuthService(
+        apiClient: _apiClient!,
+        endpoints: ApiConfiguration.endpoints,
+        tokenStorage: _tokenStorage,
+      );
+    }
+  }
 
   @override
   void dispose() {
     phoneOrEmailController.dispose();
     passwordController.dispose();
+    _apiClient?.close();
     super.dispose();
+  }
+
+  Future<void> _submitLogin() async {
+    if (_isSubmitting || !formKey.currentState!.validate()) return;
+
+    final authService = _authService;
+    if (authService == null) {
+      setState(() => _errorMessage = ApiConfiguration.configurationError);
+      return;
+    }
+
+    final identifier = phoneOrEmailController.text.trim();
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final session = await authService.login(
+        identifier: identifier,
+        password: passwordController.text,
+        identifierType: identifier.contains('@')
+            ? LoginIdentifierType.email
+            : LoginIdentifierType.phone,
+        accountType: AuthAccountType.borrower,
+      );
+
+      if (!mounted) return;
+      if (session.user.role != 'reader') {
+        setState(() => _errorMessage = 'This account is not a reader account.');
+        return;
+      }
+      AppRouter.replaceAndClear(context, AppRouter.userHome);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _errorMessage = error.message);
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _errorMessage = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Login failed. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -128,8 +200,8 @@ class _UserLoginPageState extends State<UserLoginPage> {
                         return 'Email must end with @gmail.com';
                       }
                     } else {
-                      if (!RegExp(r'^\d{10}$').hasMatch(input)) {
-                        return 'Phone number must contain exactly 10 digits';
+                      if (!RegExp(r'^09[0-9]{8}$').hasMatch(input)) {
+                        return 'Phone number must start with 09 and contain 10 digits';
                       }
                     }
 
@@ -180,16 +252,34 @@ class _UserLoginPageState extends State<UserLoginPage> {
 
                 const SizedBox(height: 28),
 
+                if (_errorMessage != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
                 SizedBox(
                   width: double.infinity,
                   height: 58,
                   child: ElevatedButton(
-                    onPressed: () {
-                      if (formKey.currentState!.validate()) {
-                        AppRouter.replace(context, AppRouter.loading);
-                      }
-                    },
-                    child: const Text('Login'),
+                    onPressed: _isSubmitting ? null : _submitLogin,
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Login'),
                   ),
                 ),
 

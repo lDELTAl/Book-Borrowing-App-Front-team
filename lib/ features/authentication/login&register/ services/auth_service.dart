@@ -1,6 +1,23 @@
 import '../../../../ core/ network/api_client.dart';
 import '../../../../ core/ network/api_endpoints.dart';
 import '../../../../ core/storage/token_storage.dart';
+import '../models/user.dart';
+
+enum LoginIdentifierType { phone, email }
+
+enum AuthAccountType { borrower, administrator }
+
+class AuthSession {
+  const AuthSession({
+    required this.user,
+    required this.accessToken,
+    required this.tokenType,
+  });
+
+  final User user;
+  final String accessToken;
+  final String tokenType;
+}
 
 class AuthService {
   const AuthService({
@@ -15,20 +32,50 @@ class AuthService {
   final ApiEndpoints _endpoints;
   final TokenStorage _tokenStorage;
 
-  Future<Map<String, dynamic>> login(Map<String, dynamic> credentials) async {
+  /// Authenticates the selected account type using the Laravel auth contract.
+  Future<AuthSession> login({
+    required String identifier,
+    required String password,
+    required LoginIdentifierType identifierType,
+    required AuthAccountType accountType,
+  }) async {
+    final endpoint = accountType == AuthAccountType.administrator
+        ? ApiEndpoints.adminLogin
+        : ApiEndpoints.login;
     final response = await _apiClient.post(
-      _endpoints.path(ApiEndpoints.login),
-      body: credentials,
+      _endpoints.path(endpoint),
+      body: {
+        'type': identifierType.name,
+        'phone_or_email': identifier.trim(),
+        'password': password,
+      },
     );
+
     final payload = _asMap(response);
-    final data = payload['data'] is Map
-        ? Map<String, dynamic>.from(payload['data'] as Map)
-        : payload;
-    final token = data['token'] ?? data['access_token'];
-    if (token is String && token.isNotEmpty) {
-      await _tokenStorage.saveToken(token);
+    final data = _asMap(payload['data']);
+    final rawUser = _asMap(data['user']);
+    final token = data['access_token'];
+    if (token is! String || token.trim().isEmpty) {
+      throw const FormatException(
+        'The login response did not include an access token.',
+      );
     }
-    return payload;
+
+    final user = User.fromJson(rawUser);
+    final expectedRole =
+        accountType == AuthAccountType.administrator ? 'admin' : 'reader';
+    if (user.id == 0 || user.role != expectedRole) {
+      throw const FormatException(
+        'The login response did not include the expected account profile.',
+      );
+    }
+
+    await _tokenStorage.saveToken(token);
+    return AuthSession(
+      user: user,
+      accessToken: token,
+      tokenType: (data['token_type'] ?? 'Bearer').toString(),
+    );
   }
 
   Future<Map<String, dynamic>> register(

@@ -4,6 +4,7 @@ class ApiEndpoints {
   const ApiEndpoints(this.routes);
 
   static const login = 'login';
+  static const adminLogin = 'adminLogin';
   static const register = 'register';
   static const logout = 'logout';
   static const currentUser = 'currentUser';
