@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
+
 class AppTheme {
   // إعدادات الشكل العام الفاتح للتطبيق.
   static ThemeData lightTheme = ThemeData(
@@ -42,7 +43,7 @@ class AppTheme {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Color(0xFFE8DCD5)),
+        borderSide: const BorderSide(color: Color(0xFFE8DCD5)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -52,6 +53,5 @@ class AppTheme {
         ),
       ),
     ),
-
   );
 }

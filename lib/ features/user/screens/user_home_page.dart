@@ -3,14 +3,20 @@ import 'package:flutter/services.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
+import '../../../shared/services/inventory_service.dart';
+import '../../../shared/services/library_catalog_store.dart';
 
 class UserHomePage extends StatefulWidget {
   const UserHomePage({super.key});
   @override
   State<UserHomePage> createState() => _UserHomePageState();
 }
+
 class _UserHomePageState extends State<UserHomePage> {
-  final categories = ['All', 'Novels', 'Science', 'History'];
+  List<String> get categories =>
+      ['All', ...LibraryCatalogStore.instance.categories];
+  List<Book> get books => LibraryCatalogStore.instance.books;
+  LibraryCatalogStore get _catalog => LibraryCatalogStore.instance;
   String selected = 'All';
   String searchQuery = '';
   int currentNavIndex = 0;
@@ -18,232 +24,36 @@ class _UserHomePageState extends State<UserHomePage> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
-  final List<Book> books = [
-    const Book(
-      id: 1,
-      title: '1984',
-      author: 'George Orwell',
-      category: 'Novels',
-      quantity: 3,
-      price: 15.0,
-      description: 'Dystopian novel about surveillance and control.',
-      imageUrl: 'assets/images/1984.jpg',
-      color: Color(0xFF1F2E3D),
-      height: 176,
-    ),
-    const Book(
-      id: 2,
-      title: 'Clean Code',
-      author: 'Robert C. Martin',
-      category: 'Science',
-      quantity: 5,
-      price: 25.0,
-      description: 'A handbook of agile software craftsmanship.',
-      color: Colors.deepPurple,
-      height: 142,
-    ),
-    const Book(
-      id: 3,
-      title: 'Sapiens',
-      author: 'Yuval Noah Harari',
-      category: 'History',
-      quantity: 4,
-      price: 22.0,
-      description: 'A brief history of humankind.',
-      color: Color(0xFFC8A96E),
-      height: 156,
-    ),
-    const Book(
-      id: 4,
-      title: 'The Shadow of the Wind',
-      author: 'Carlos Ruiz Zafon',
-      category: 'Novels',
-      quantity: 2,
-      price: 18.0,
-      description: 'Mystery and atmosphere set in Barcelona.',
-      color: Color(0xFFC47D64),
-      height: 136,
-    ),
-    const Book(
-      id: 5,
-      title: 'Cosmos',
-      author: 'Carl Sagan',
-      category: 'Science',
-      quantity: 3,
-      price: 20.0,
-      description: 'Exploration of astronomy and scientific discovery.',
-      color: Color(0xFF3A5A6B),
-      height: 164,
-    ),
-    const Book(
-      id: 6,
-      title: 'The Silk Roads',
-      author: 'Peter Frankopan',
-      category: 'History',
-      quantity: 2,
-      price: 24.0,
-      description: 'World history viewed through trade routes.',
-      color: Color(0xFF6B8E7E),
-      height: 148,
-    ),
-    const Book(
-      id: 7,
-      title: 'Crime and Punishment',
-      author: 'Fyodor Dostoevsky',
-      category: 'Novels',
-      quantity: 4,
-      price: 17.0,
-      description: 'Psychological novel exploring guilt and morality.',
-      color: Color(0xFF283B4E),
-      height: 172,
-    ),
-    const Book(
-      id: 8,
-      title: 'Atomic Habits',
-      author: 'James Clear',
-      category: 'Science',
-      quantity: 6,
-      price: 19.0,
-      description: 'Practical guide to building good habits.',
-      color: Color(0xFFB7955B),
-      height: 138,
-    ),
-    const Book(
-      id: 9,
-      title: 'Guns, Germs, and Steel',
-      author: 'Jared Diamond',
-      category: 'History',
-      quantity: 3,
-      price: 23.0,
-      description: 'Factors shaping the fate of human societies.',
-      color: Color(0xFF4B6F63),
-      height: 160,
-    ),
-    const Book(
-      id: 10,
-      title: 'The Alchemist',
-      author: 'Paulo Coelho',
-      category: 'Novels',
-      quantity: 5,
-      price: 14.0,
-      description: 'Philosophical story about following your path.',
-      color: Color(0xFFB9745B),
-      height: 134,
-    ),
-    const Book(
-      id: 11,
-      title: 'Thinking, Fast and Slow',
-      author: 'Daniel Kahneman',
-      category: 'Science',
-      quantity: 2,
-      price: 21.0,
-      description: 'How the mind makes judgments and decisions.',
-      color: Color(0xFF1F2E3D),
-      height: 168,
-    ),
-    const Book(
-      id: 12,
-      title: 'A Short History of Everything',
-      author: 'Bill Bryson',
-      category: 'History',
-      quantity: 4,
-      price: 20.0,
-      description: 'Accessible journey through science and history.',
-      color: Color(0xFF537A6E),
-      height: 146,
-    ),
-    const Book(
-      id: 13,
-      title: 'Brave New World',
-      author: 'Aldous Huxley',
-      category: 'Novels',
-      quantity: 3,
-      price: 16.0,
-      description: 'Classic futuristic novel about society.',
-      color: Color(0xFFC8A96E),
-      height: 140,
-    ),
-    const Book(
-      id: 14,
-      title: 'Design Patterns',
-      author: 'Erich Gamma',
-      category: 'Science',
-      quantity: 2,
-      price: 30.0,
-      description: 'Elements of reusable object-oriented software.',
-      color: Color(0xFF3A5A6B),
-      height: 174,
-    ),
-    const Book(
-      id: 15,
-      title: 'SPQR',
-      author: 'Mary Beard',
-      category: 'History',
-      quantity: 3,
-      price: 22.0,
-      description: 'History of ancient Rome.',
-      color: Color(0xFFC47D64),
-      height: 152,
-    ),
-    const Book(
-      id: 16,
-      title: 'The Kite Runner',
-      author: 'Khaled Hosseini',
-      category: 'Novels',
-      quantity: 4,
-      price: 16.5,
-      description: 'Story of friendship and redemption.',
-      color: Color(0xFF6B8E7E),
-      height: 137,
-    ),
-    const Book(
-      id: 17,
-      title: 'Brief Answers to Big Questions',
-      author: 'Stephen Hawking',
-      category: 'Science',
-      quantity: 3,
-      price: 18.5,
-      description: 'Thoughts on major scientific questions.',
-      color: Color(0xFF283B4E),
-      height: 158,
-    ),
-    const Book(
-      id: 18,
-      title: 'The Crusades',
-      author: 'Thomas Asbridge',
-      category: 'History',
-      quantity: 2,
-      price: 24.5,
-      description: 'Historical account of the Crusades.',
-      color: Color(0xFFB7955B),
-      height: 166,
-    ),
-    const Book(
-      id: 19,
-      title: 'To Kill a Mockingbird',
-      author: 'Harper Lee',
-      category: 'Novels',
-      quantity: 5,
-      price: 15.5,
-      description: 'Classic novel on justice and empathy.',
-      color: Color(0xFF4B6F63),
-      height: 144,
-    ),
-    const Book(
-      id: 20,
-      title: 'Effective Java',
-      author: 'Joshua Bloch',
-      category: 'Science',
-      quantity: 3,
-      price: 28.0,
-      description: 'Best practices for Java programming.',
-      color: Color(0xFFB9745B),
-      height: 162,
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    InventoryService.instance.registerBooks(books);
+    LibraryCatalogStore.instance.booksNotifier.addListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.categoriesNotifier
+        .addListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.stateNotifier.addListener(_onCatalogChanged);
+    InventoryService.instance.versionNotifier.addListener(_onInventoryChanged);
+  }
+
+  void _onCatalogChanged() {
+    InventoryService.instance.registerBooks(books);
+    if (mounted) setState(() {});
+  }
+
+  void _onInventoryChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
+    LibraryCatalogStore.instance.booksNotifier
+        .removeListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.categoriesNotifier
+        .removeListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.stateNotifier
+        .removeListener(_onCatalogChanged);
+    InventoryService.instance.versionNotifier
+        .removeListener(_onInventoryChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
     super.dispose();
@@ -259,8 +69,7 @@ class _UserHomePageState extends State<UserHomePage> {
       AppRouter.push(context, AppRouter.myOrders);
     } else if (index == 3) {
       AppRouter.push(context, AppRouter.profile);
-    }
-    else if (index == 4) {
+    } else if (index == 4) {
       AppRouter.push(context, AppRouter.favorites);
     }
   }
@@ -269,12 +78,25 @@ class _UserHomePageState extends State<UserHomePage> {
   Widget build(BuildContext context) {
     final query = searchQuery.trim().toLowerCase();
 
-    final filtered = books.where((b) {
+    final filtered = books.map((book) {
+      final available = InventoryService.instance.availableQuantity(book);
+      return Book(
+        id: book.id,
+        title: book.title,
+        author: book.author,
+        category: book.category,
+        quantity: available,
+        price: book.price,
+        description: book.description,
+        imageUrl: book.imageUrl,
+      );
+    }).where((b) {
       final matchesCategory = selected == 'All' || b.category == selected;
       final matchesSearch = query.isEmpty ||
           b.title.toLowerCase().contains(query) ||
-          b.category.toLowerCase().contains(query);
-      return matchesCategory && matchesSearch;
+          b.category.toLowerCase().contains(query) ||
+          b.author.toLowerCase().contains(query);
+      return b.quantity > 0 && matchesCategory && matchesSearch;
     }).toList();
 
     return PopScope(
@@ -289,8 +111,8 @@ class _UserHomePageState extends State<UserHomePage> {
           backgroundColor: AppColors.background,
           elevation: 0,
           automaticallyImplyLeading: false,
-          title: Row(
-            children: const [
+          title: const Row(
+            children: [
               Icon(
                 Icons.menu_book_rounded,
                 color: AppColors.primary,
@@ -329,17 +151,18 @@ class _UserHomePageState extends State<UserHomePage> {
                 focusNode: _searchFocusNode,
                 onChanged: (value) => setState(() => searchQuery = value),
                 decoration: InputDecoration(
-                  hintText: 'Search books or categories...',
+                  hintText: 'Search books, authors or categories...',
                   hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
                   prefixIcon: const Icon(Icons.search, color: Colors.grey),
                   suffixIcon: searchQuery.isNotEmpty
                       ? IconButton(
-                    icon: const Icon(Icons.close, color: Colors.grey, size: 20),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => searchQuery = '');
-                    },
-                  )
+                          icon: const Icon(Icons.close,
+                              color: Colors.grey, size: 20),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => searchQuery = '');
+                          },
+                        )
                       : null,
                   filled: true,
                   fillColor: Colors.white,
@@ -363,7 +186,8 @@ class _UserHomePageState extends State<UserHomePage> {
                 children: categories.map((c) {
                   final isSelected = selected == c;
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                     child: GestureDetector(
                       onTap: () => setState(() => selected = c),
                       child: Container(
@@ -378,7 +202,9 @@ class _UserHomePageState extends State<UserHomePage> {
                         child: Text(
                           c,
                           style: TextStyle(
-                            color: isSelected ? Colors.white : const Color(0xFF2D3136),
+                            color: isSelected
+                                ? Colors.white
+                                : const Color(0xFF2D3136),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -391,21 +217,32 @@ class _UserHomePageState extends State<UserHomePage> {
             const SizedBox(height: 8),
             Expanded(
               child: filtered.isEmpty
-                  ? const Center(
-                child: Text(
-                  'No matching books found',
-                  style: TextStyle(color: Colors.grey, fontSize: 15),
-                ),
-              )
+                  ? Center(
+                      child: _catalog.stateNotifier.value ==
+                              CatalogLoadState.loading
+                          ? const CircularProgressIndicator()
+                          : Text(
+                              _catalog.stateNotifier.value ==
+                                      CatalogLoadState.error
+                                  ? _catalog.errorNotifier.value ??
+                                      'Could not load the catalog.'
+                                  : books.isEmpty
+                                      ? 'No books are available yet.'
+                                      : 'No matching books found',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: Colors.grey, fontSize: 15),
+                            ),
+                    )
                   : ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: (filtered.length / 6).ceil(),
-                itemBuilder: (context, index) {
-                  return buildShelf(
-                    filtered.skip(index * 6).take(6).toList(),
-                  );
-                },
-              ),
+                      padding: const EdgeInsets.all(16),
+                      itemCount: (filtered.length / 6).ceil(),
+                      itemBuilder: (context, index) {
+                        return buildShelf(
+                          filtered.skip(index * 6).take(6).toList(),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
@@ -416,7 +253,8 @@ class _UserHomePageState extends State<UserHomePage> {
           backgroundColor: AppColors.background,
           selectedItemColor: const Color(0xFF537A6E),
           unselectedItemColor: const Color(0xFF2D3136),
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+          selectedLabelStyle:
+              const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
           unselectedLabelStyle: const TextStyle(fontSize: 12),
           items: const [
             BottomNavigationBarItem(
@@ -467,9 +305,8 @@ class _UserHomePageState extends State<UserHomePage> {
   }
 
   Widget buildBook(Book book) {
-    const colors = [AppColors.primary, AppColors.secondary, AppColors.accent];
-    final bookColor = book.color ?? colors[book.id % colors.length];
-    final bookHeight = book.height ?? 148.0;
+    final bookColor = book.shelfColor;
+    final bookHeight = book.shelfHeight;
 
     return GestureDetector(
       onTap: () {

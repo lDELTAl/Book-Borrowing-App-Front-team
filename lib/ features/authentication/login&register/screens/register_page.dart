@@ -51,9 +51,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     size: 100,
                     color: AppColors.primary,
                   ),
-
                   const SizedBox(height: 25),
-
                   const Text(
                     'Create Account',
                     style: TextStyle(
@@ -62,9 +60,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       color: AppColors.primary,
                     ),
                   ),
-
                   const SizedBox(height: 30),
-
                   TextFormField(
                     controller: nameController,
                     decoration: inputDecoration(
@@ -78,9 +74,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
                   TextFormField(
                     controller: phoneOrEmailController,
                     keyboardType: TextInputType.emailAddress,
@@ -96,8 +90,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       String input = value.trim();
 
                       if (input.contains('@')) {
-                        if (!RegExp(r'^[^@\s]+@gmail\.com$')
-                            .hasMatch(input)) {
+                        if (!RegExp(r'^[^@\s]+@gmail\.com$').hasMatch(input)) {
                           return 'Email must end with @gmail.com';
                         }
                       } else {
@@ -109,9 +102,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
                   TextFormField(
                     controller: passwordController,
                     obscureText: !isPasswordVisible,
@@ -144,9 +135,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
                   TextFormField(
                     controller: confirmPasswordController,
                     obscureText: !isConfirmPasswordVisible,
@@ -163,7 +152,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         onPressed: () {
                           setState(() {
                             isConfirmPasswordVisible =
-                            !isConfirmPasswordVisible;
+                                !isConfirmPasswordVisible;
                           });
                         },
                       ),
@@ -180,9 +169,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 35),
-
                   SizedBox(
                     width: double.infinity,
                     height: 58,

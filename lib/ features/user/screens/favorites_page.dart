@@ -100,7 +100,8 @@ class FavoritesPage extends StatelessWidget {
         backgroundColor: AppColors.background,
         selectedItemColor: const Color(0xFF537A6E),
         unselectedItemColor: const Color(0xFF2D3136),
-        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+        selectedLabelStyle:
+            const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
         unselectedLabelStyle: const TextStyle(fontSize: 12),
         items: const [
           BottomNavigationBarItem(
@@ -269,7 +270,7 @@ class _FavoriteBookCard extends StatelessWidget {
 
   Widget _colorThumb(Book book) {
     return Container(
-      color: book.color ?? AppColors.primary,
+      color: book.shelfColor,
       alignment: Alignment.center,
       padding: const EdgeInsets.all(6),
       child: const Icon(

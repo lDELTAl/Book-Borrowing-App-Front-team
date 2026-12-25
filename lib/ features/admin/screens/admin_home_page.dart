@@ -1,6 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../shared/models/book.dart';
+import '../../../shared/services/library_catalog_store.dart';
 import '../widgets/admin_shell.dart';
 
 class AdminHomePage extends StatefulWidget {
@@ -17,18 +18,27 @@ class _AdminHomePageState extends State<AdminHomePage> {
   final _quantityController = TextEditingController();
   final _priceController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _imageUrlController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
-  final List<String> categories = ['Novels', 'Science', 'History'];
-  String selectedCategory = 'Novels';
+  List<String> get categories => LibraryCatalogStore.instance.categories;
+  List<Book> get books => LibraryCatalogStore.instance.books;
+  String selectedCategory = '';
   String searchQuery = '';
   int? editingId;
 
-  final List<Book> books = [
-    const Book(id: 1, title: '1984', author: 'George Orwell', category: 'Novels', quantity: 10, price: 5, description: 'Dystopian novel about surveillance and control.', color: Color(0xFF1F2E3D)),
-    const Book(id: 2, title: 'Clean Code', author: 'Robert C. Martin', category: 'Science', quantity: 6, price: 12, description: 'A handbook of agile software craftsmanship.', color: Colors.deepPurple),
-    const Book(id: 3, title: 'Sapiens', author: 'Yuval Noah Harari', category: 'History', quantity: 14, price: 15, description: 'A brief history of humankind.', color: Color(0xFFC8A96E)),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    LibraryCatalogStore.instance.booksNotifier.addListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.categoriesNotifier
+        .addListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.stateNotifier.addListener(_onCatalogChanged);
+  }
+
+  void _onCatalogChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
@@ -38,13 +48,25 @@ class _AdminHomePageState extends State<AdminHomePage> {
     _quantityController.dispose();
     _priceController.dispose();
     _descriptionController.dispose();
+    _imageUrlController.dispose();
+    LibraryCatalogStore.instance.booksNotifier
+        .removeListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.categoriesNotifier
+        .removeListener(_onCatalogChanged);
+    LibraryCatalogStore.instance.stateNotifier
+        .removeListener(_onCatalogChanged);
     super.dispose();
   }
 
   List<Book> get filteredBooks {
     final query = searchQuery.trim().toLowerCase();
     if (query.isEmpty) return books;
-    return books.where((book) => book.title.toLowerCase().contains(query) || book.category.toLowerCase().contains(query) || book.author.toLowerCase().contains(query)).toList();
+    return books
+        .where((book) =>
+            book.title.toLowerCase().contains(query) ||
+            book.category.toLowerCase().contains(query) ||
+            book.author.toLowerCase().contains(query))
+        .toList();
   }
 
   void _resetForm() {
@@ -54,7 +76,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
     _quantityController.clear();
     _priceController.clear();
     _descriptionController.clear();
-    selectedCategory = categories.first;
+    _imageUrlController.clear();
+    selectedCategory = categories.isEmpty ? '' : categories.first;
   }
 
   void _editBook(Book book) {
@@ -65,32 +88,42 @@ class _AdminHomePageState extends State<AdminHomePage> {
       _quantityController.text = book.quantity.toString();
       _priceController.text = book.price.toString();
       _descriptionController.text = book.description;
+      _imageUrlController.text = book.imageUrl ?? '';
       selectedCategory = book.category;
     });
   }
 
   void _saveBook() {
     if (!_formKey.currentState!.validate()) return;
+    if (selectedCategory.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content:
+            Text('Categories will be available after the catalog is loaded.'),
+      ));
+      return;
+    }
     final book = Book(
-      id: editingId ?? (books.isEmpty ? 1 : books.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1),
+      id: editingId ??
+          (books.isEmpty
+              ? 1
+              : books.map((e) => e.id).reduce((a, b) => a > b ? a : b) + 1),
       title: _titleController.text.trim(),
       author: _authorController.text.trim(),
       category: selectedCategory,
       quantity: int.parse(_quantityController.text.trim()),
       price: double.parse(_priceController.text.trim()),
       description: _descriptionController.text.trim(),
-      color: AppColors.secondary,
+      imageUrl: _imageUrlController.text.trim().isEmpty
+          ? null
+          : _imageUrlController.text.trim(),
     );
-    setState(() {
-      if (editingId == null) {
-        books.add(book);
-      } else {
-        final index = books.indexWhere((item) => item.id == editingId);
-        books[index] = book;
-      }
-      _resetForm();
-    });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(editingId == null ? 'Book added successfully' : 'Book updated successfully')));
+    final wasEditing = editingId != null;
+    LibraryCatalogStore.instance.saveBook(book);
+    setState(_resetForm);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(wasEditing
+            ? 'Book updated in this session'
+            : 'Book added to this session')));
   }
 
   @override
@@ -102,7 +135,17 @@ class _AdminHomePageState extends State<AdminHomePage> {
           final wide = constraints.maxWidth >= 1050;
           return SingleChildScrollView(
             padding: EdgeInsets.all(constraints.maxWidth < 700 ? 18 : 30),
-            child: wide ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: _booksPanel()), const SizedBox(width: 20), SizedBox(width: 300, child: _bookForm())]) : Column(children: [_booksPanel(), const SizedBox(height: 20), _bookForm()]),
+            child: wide
+                ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(child: _booksPanel()),
+                    const SizedBox(width: 20),
+                    SizedBox(width: 300, child: _bookForm())
+                  ])
+                : Column(children: [
+                    _booksPanel(),
+                    const SizedBox(height: 20),
+                    _bookForm()
+                  ]),
           );
         },
       ),
@@ -111,24 +154,104 @@ class _AdminHomePageState extends State<AdminHomePage> {
 
   Widget _booksPanel() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Books & Stock', style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold, color: AppColors.primary)),
+      const Text('Books & Stock',
+          style: TextStyle(
+              fontSize: 27,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primary)),
       const SizedBox(height: 6),
-      const Text('Manage the library catalogue and available quantities.', style: TextStyle(color: AppColors.textSecondary)),
+      const Text('Manage the library catalogue and available quantities.',
+          style: TextStyle(color: AppColors.textSecondary)),
       const SizedBox(height: 22),
-      Row(children: [Expanded(child: TextField(controller: _searchController, onChanged: (value) => setState(() => searchQuery = value), decoration: InputDecoration(hintText: 'Search by book title or category...', prefixIcon: const Icon(Icons.search), filled: true, fillColor: AppColors.surface, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)))), const SizedBox(width: 12), ElevatedButton.icon(onPressed: () => setState(_resetForm), icon: const Icon(Icons.add), label: const Text('Add Book'), style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17), minimumSize: const Size(0, 0))) ]),
+      Row(children: [
+        Expanded(
+            child: TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => searchQuery = value),
+                decoration: InputDecoration(
+                    hintText: 'Search by book title or category...',
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: AppColors.surface,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none)))),
+        const SizedBox(width: 12),
+        ElevatedButton.icon(
+            onPressed: () => setState(_resetForm),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Book'),
+            style: ElevatedButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+                minimumSize: const Size(0, 0)))
+      ]),
       const SizedBox(height: 16),
       _bookTable(),
     ]);
   }
 
   Widget _bookTable() {
+    if (filteredBooks.isEmpty) {
+      final catalog = LibraryCatalogStore.instance;
+      final state = catalog.stateNotifier.value;
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Center(
+          child: state == CatalogLoadState.loading
+              ? const CircularProgressIndicator()
+              : Text(
+                  state == CatalogLoadState.error
+                      ? catalog.errorNotifier.value ??
+                          'Could not load the catalog.'
+                      : books.isEmpty
+                          ? 'No books loaded yet.'
+                          : 'No books match your search.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+        ),
+      );
+    }
     return Container(
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade300)),
-      child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(
-        headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
-        columns: const [DataColumn(label: Text('Book Title')), DataColumn(label: Text('Author')), DataColumn(label: Text('Category')), DataColumn(label: Text('Available Qty')), DataColumn(label: Text('Price')), DataColumn(label: Text('Actions'))],
-        rows: filteredBooks.map((book) => DataRow(cells: [DataCell(Text(book.title)), DataCell(Text(book.author)), DataCell(Text(book.category)), DataCell(Text(book.quantity.toString())), DataCell(Text('\$${book.price.toStringAsFixed(2)}')), DataCell(IconButton(onPressed: () => _editBook(book), icon: const Icon(Icons.edit_outlined, color: AppColors.primary), tooltip: 'Edit book'))])).toList(),
-      )),
+      decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade300)),
+      child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            headingTextStyle: const TextStyle(
+                fontWeight: FontWeight.bold, color: AppColors.primary),
+            columns: const [
+              DataColumn(label: Text('Book Title')),
+              DataColumn(label: Text('Author')),
+              DataColumn(label: Text('Category')),
+              DataColumn(label: Text('Available Qty')),
+              DataColumn(label: Text('Price')),
+              DataColumn(label: Text('Actions'))
+            ],
+            rows: filteredBooks
+                .map((book) => DataRow(cells: [
+                      DataCell(Text(book.title)),
+                      DataCell(Text(book.author)),
+                      DataCell(Text(book.category)),
+                      DataCell(Text(book.quantity.toString())),
+                      DataCell(Text('\$${book.price.toStringAsFixed(2)}')),
+                      DataCell(IconButton(
+                          onPressed: () => _editBook(book),
+                          icon: const Icon(Icons.edit_outlined,
+                              color: AppColors.primary),
+                          tooltip: 'Edit book'))
+                    ]))
+                .toList(),
+          )),
     );
   }
 
@@ -136,27 +259,88 @@ class _AdminHomePageState extends State<AdminHomePage> {
     final editing = editingId != null;
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.grey.shade300)),
-      child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(editing ? 'Edit Book' : 'Add New Book', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primary)),
-        const SizedBox(height: 16),
-        _field(_titleController, 'Book Title'),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(value: selectedCategory, decoration: const InputDecoration(labelText: 'Category'), items: categories.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(), onChanged: (value) => setState(() => selectedCategory = value ?? categories.first)),
-        const SizedBox(height: 12),
-        _field(_authorController, 'Author'),
-        const SizedBox(height: 12),
-        Row(children: [Expanded(child: _field(_quantityController, 'Available Qty', number: true)), const SizedBox(width: 10), Expanded(child: _field(_priceController, 'Price (\$)', number: true, decimal: true))]),
-        const SizedBox(height: 12),
-        _field(_descriptionController, 'Description', maxLines: 3),
-        const SizedBox(height: 16),
-        Row(children: [Expanded(child: ElevatedButton(onPressed: _saveBook, child: Text(editing ? 'Update Book' : 'Save Book'))), const SizedBox(width: 10), TextButton(onPressed: () => setState(_resetForm), child: const Text('Cancel'))]),
-      ])),
+      decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade300)),
+      child: Form(
+          key: _formKey,
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(editing ? 'Edit Book' : 'Add New Book',
+                style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary)),
+            const SizedBox(height: 16),
+            _field(_titleController, 'Book Title'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+                initialValue: categories.contains(selectedCategory)
+                    ? selectedCategory
+                    : null,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: categories
+                    .map((item) =>
+                        DropdownMenuItem(value: item, child: Text(item)))
+                    .toList(),
+                onChanged: categories.isEmpty
+                    ? null
+                    : (value) => setState(() => selectedCategory = value ?? ''),
+                hint: Text(categories.isEmpty
+                    ? 'No categories loaded yet'
+                    : 'Select a category')),
+            const SizedBox(height: 12),
+            _field(_authorController, 'Author'),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                  child: _field(_quantityController, 'Available Qty',
+                      number: true)),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: _field(_priceController, 'Price (\$)',
+                      number: true, decimal: true))
+            ]),
+            const SizedBox(height: 12),
+            _field(_descriptionController, 'Description', maxLines: 3),
+            const SizedBox(height: 12),
+            _field(
+              _imageUrlController,
+              'Cover image URL/path (optional)',
+              required: false,
+            ),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                  child: ElevatedButton(
+                      onPressed: _saveBook,
+                      child: Text(editing ? 'Update Book' : 'Save Book'))),
+              const SizedBox(width: 10),
+              TextButton(
+                  onPressed: () => setState(_resetForm),
+                  child: const Text('Cancel'))
+            ]),
+          ])),
     );
   }
 
-  Widget _field(TextEditingController controller, String label, {bool number = false, bool decimal = false, int maxLines = 1}) {
-    return TextFormField(controller: controller, maxLines: maxLines, keyboardType: number ? TextInputType.numberWithOptions(decimal: decimal) : TextInputType.text, validator: (value) => value == null || value.trim().isEmpty ? 'Required' : null, decoration: InputDecoration(labelText: label));
+  Widget _field(TextEditingController controller, String label,
+      {bool number = false,
+      bool decimal = false,
+      bool required = true,
+      int maxLines = 1,
+      String? Function(String?)? validator}) {
+    return TextFormField(
+        controller: controller,
+        maxLines: maxLines,
+        keyboardType: number
+            ? TextInputType.numberWithOptions(decimal: decimal)
+            : TextInputType.text,
+        validator: validator ??
+            (value) => required && (value == null || value.trim().isEmpty)
+                ? 'Required'
+                : null,
+        decoration: InputDecoration(labelText: label));
   }
 }
-

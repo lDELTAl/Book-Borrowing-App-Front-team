@@ -1,5 +1,5 @@
 name: delta
-description: "A simple pharmaceutical products catalog for Rama Pharma - university Flutter exercise."
+description: "Flutter book borrowing app for library users and administrators."
 # The next line prevents accidental publishing to pub.dev.
 publish_to: 'none'
 
@@ -12,8 +12,10 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # Basic icons that come with Flutter (we do not really need extra packages).
+  # Material icons and HTTP/secure token storage for Laravel integration.
   cupertino_icons: ^1.0.6
+  http: ^1.7.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
@@ -24,15 +26,7 @@ flutter:
   # Required so that the Material icons (Icons.medication, etc.) are included.
   uses-material-design: true
 
-  # ---------------------------------------------------------------------
-  # IMAGES
-  # Leave this commented while "assets/images/" is empty, so the app runs
-  # perfectly without any picture.
-  #
-  # When you add the 10 pictures, delete the two "#" marks below, save the
-  # file, and press "Pub get" (or run: flutter pub get).
-  #
+  # App image assets.
   assets:
     - assets/images/
     - assets/images/sham_cash_qr.jpg
-  # ---------------------------------------------------------------------

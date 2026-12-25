@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
+import '../../../shared/services/admin_order_store.dart';
 import '../widgets/admin_shell.dart';
 
 class AdminOrdersPage extends StatefulWidget {
@@ -13,48 +14,34 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   String orderFilter = 'All';
   String paymentFilter = 'All';
 
-  // بيانات تجريبية لمعاينة شكل الطلبات قبل ربطها مع Laravel.
-  final orders = <Map<String, String>>[
-    {
-      'id': '#101',
-      'borrower': 'Ahmed Al-Mohammad',
-      'books': '1984 × 1',
-      'return_date': '2026-12-25',
-      'address': 'Damascus, Al-Mazzeh',
-      'amount': '15.00',
-      'transfer_code': 'SHAM-482915',
-      'payment': 'Paid',
-      'status': 'Sent',
-    },
-    {
-      'id': '#102',
-      'borrower': 'Sara Al-Ali',
-      'books': 'Clean Code × 1, Sapiens × 2',
-      'return_date': '2026-12-30',
-      'address': 'Damascus, Al-Muhajireen',
-      'amount': '59.00',
-      'transfer_code': 'SHAM-731064',
-      'payment': 'Unpaid',
-      'status': 'Preparing',
-    },
-    {
-      'id': '#103',
-      'borrower': 'Khaled Omar',
-      'books': 'Sapiens × 2',
-      'return_date': '2027-01-05',
-      'address': 'Damascus, Baramkeh',
-      'amount': '44.00',
-      'transfer_code': 'SHAM-296518',
-      'payment': 'Paid',
-      'status': 'Received',
-    },
-  ];
+  AdminOrderStore get _orderStore => AdminOrderStore.instance;
+  List<Map<String, String>> get orders => _orderStore.orders;
 
   List<Map<String, String>> get filteredOrders => orders
       .where((order) =>
           (orderFilter == 'All' || order['status'] == orderFilter) &&
           (paymentFilter == 'All' || order['payment'] == paymentFilter))
       .toList();
+
+  @override
+  void initState() {
+    super.initState();
+    _orderStore.ordersNotifier.addListener(_onOrdersChanged);
+    _orderStore.stateNotifier.addListener(_onOrdersChanged);
+    _orderStore.errorNotifier.addListener(_onOrdersChanged);
+  }
+
+  void _onOrdersChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _orderStore.ordersNotifier.removeListener(_onOrdersChanged);
+    _orderStore.stateNotifier.removeListener(_onOrdersChanged);
+    _orderStore.errorNotifier.removeListener(_onOrdersChanged);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,11 +65,6 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
               const Text(
                 'Review borrowing requests and update their status.',
                 style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Preview data — ready to be replaced with Laravel API data.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 22),
               Wrap(
@@ -294,6 +276,10 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   }
 
   Widget _emptyOrders() {
+    final state = _orderStore.stateNotifier.value;
+    final message = state == OrderFeedState.error
+        ? _orderStore.errorNotifier.value ?? 'Could not load orders.'
+        : 'No orders have been loaded yet.';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(28),
@@ -302,10 +288,14 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.grey.shade300),
       ),
-      child: const Text(
-        'No orders match the selected filters.',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.textSecondary),
+      child: Center(
+        child: state == OrderFeedState.loading
+            ? const CircularProgressIndicator()
+            : Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
       ),
     );
   }

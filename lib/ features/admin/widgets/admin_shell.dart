@@ -54,7 +54,8 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.menu_book_rounded, color: AppColors.primary, size: 25),
+          const Icon(Icons.menu_book_rounded,
+              color: AppColors.primary, size: 25),
           const SizedBox(width: 10),
           const Text(
             'Library Manager',
@@ -77,9 +78,11 @@ class _TopBar extends StatelessWidget {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.account_circle_outlined, color: AppColors.primary, size: 21),
+                  Icon(Icons.account_circle_outlined,
+                      color: AppColors.primary, size: 21),
                   SizedBox(width: 7),
-                  Text('Admin (Owner)', style: TextStyle(color: AppColors.textPrimary)),
+                  Text('Admin (Owner)',
+                      style: TextStyle(color: AppColors.textPrimary)),
                 ],
               ),
             ),
@@ -101,7 +104,8 @@ class _Sidebar extends StatelessWidget {
     return Container(
       width: compact ? 82 : 205,
       color: AppColors.surface.withValues(alpha: 0.9),
-      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 16, vertical: 22),
+      padding:
+          EdgeInsets.symmetric(horizontal: compact ? 10 : 16, vertical: 22),
       child: Column(
         children: [
           if (!compact)
@@ -120,13 +124,17 @@ class _Sidebar extends StatelessWidget {
                 ),
               ),
             ),
-          _item(context, 0, Icons.inventory_2_outlined, 'Books & Stock', AppRouter.adminHome),
+          _item(context, 0, Icons.inventory_2_outlined, 'Books & Stock',
+              AppRouter.adminHome),
           const SizedBox(height: 8),
-          _item(context, 1, Icons.receipt_long_outlined, 'Borrow Orders', AppRouter.adminOrders),
+          _item(context, 1, Icons.receipt_long_outlined, 'Borrow Orders',
+              AppRouter.adminOrders),
           const Spacer(),
-          _item(context, 2, Icons.person_outline, 'Profile', AppRouter.adminProfile),
+          _item(context, 2, Icons.person_outline, 'Profile',
+              AppRouter.adminProfile),
           const SizedBox(height: 8),
-          _item(context, 3, Icons.logout, 'Log out', AppRouter.login, logout: true),
+          _item(context, 3, Icons.logout, 'Log out', AppRouter.login,
+              logout: true),
         ],
       ),
     );
@@ -148,15 +156,21 @@ class _Sidebar extends StatelessWidget {
         onTap: () => AppRouter.replaceAndClear(context, route),
         child: Container(
           width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 13, vertical: 12),
+          padding:
+              EdgeInsets.symmetric(horizontal: compact ? 12 : 13, vertical: 12),
           decoration: BoxDecoration(
             color: active ? AppColors.secondary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
-            mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+            mainAxisAlignment:
+                compact ? MainAxisAlignment.center : MainAxisAlignment.start,
             children: [
-              Icon(icon, size: 20, color: active ? Colors.white : (logout ? AppColors.error : AppColors.textPrimary)),
+              Icon(icon,
+                  size: 20,
+                  color: active
+                      ? Colors.white
+                      : (logout ? AppColors.error : AppColors.textPrimary)),
               if (!compact) ...[
                 const SizedBox(width: 10),
                 Flexible(
@@ -164,7 +178,9 @@ class _Sidebar extends StatelessWidget {
                     label,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: active ? Colors.white : (logout ? AppColors.error : AppColors.textPrimary),
+                      color: active
+                          ? Colors.white
+                          : (logout ? AppColors.error : AppColors.textPrimary),
                       fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),

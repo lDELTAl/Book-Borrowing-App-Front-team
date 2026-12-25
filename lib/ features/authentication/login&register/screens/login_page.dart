@@ -20,9 +20,7 @@ class LoginPage extends StatelessWidget {
                 size: 150,
                 color: AppColors.primary,
               ),
-
               const SizedBox(height: 35),
-
               const Text(
                 'Welcome',
                 style: TextStyle(
@@ -31,9 +29,7 @@ class LoginPage extends StatelessWidget {
                   color: AppColors.primary,
                 ),
               ),
-
               const SizedBox(height: 10),
-
               const Text(
                 'Borrow Books Easily',
                 style: TextStyle(
@@ -41,9 +37,7 @@ class LoginPage extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
               ),
-
               const SizedBox(height: 65),
-
               SizedBox(
                 width: double.infinity,
                 height: 58,
@@ -54,9 +48,7 @@ class LoginPage extends StatelessWidget {
                   child: const Text('Login'),
                 ),
               ),
-
               const SizedBox(height: 18),
-
               SizedBox(
                 width: double.infinity,
                 height: 58,

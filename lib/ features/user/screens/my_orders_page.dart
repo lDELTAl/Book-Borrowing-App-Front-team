@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
+import '../../../shared/services/inventory_service.dart';
 
 class MyOrdersPage extends StatefulWidget {
   const MyOrdersPage({super.key});
@@ -9,14 +10,17 @@ class MyOrdersPage extends StatefulWidget {
   static final ValueNotifier<List<Map<String, dynamic>>> ordersNotifier =
       ValueNotifier<List<Map<String, dynamic>>>([]);
   static final ValueNotifier<List<Map<String, dynamic>>>
-      submittedOrdersNotifier =
-      ValueNotifier<List<Map<String, dynamic>>>([]);
+      submittedOrdersNotifier = ValueNotifier<List<Map<String, dynamic>>>([]);
 
-  static void addBook(Book book) {
+  static bool addBook(Book book) {
+    final inventory = InventoryService.instance;
     final orders = List<Map<String, dynamic>>.from(ordersNotifier.value);
     final existingIndex = orders.indexWhere(
       (order) => (order['book'] as Book).id == book.id,
     );
+    final currentQuantity =
+        existingIndex == -1 ? 0 : orders[existingIndex]['quantity'] as int;
+    if (currentQuantity + 1 > inventory.availableQuantity(book)) return false;
 
     if (existingIndex == -1) {
       orders.insert(0, {'book': book, 'quantity': 1});
@@ -27,14 +31,18 @@ class MyOrdersPage extends StatefulWidget {
     }
 
     ordersNotifier.value = orders;
+    return true;
   }
 
-  static void completePayment({
+  static bool completePayment({
     required String address,
     required String transferCode,
   }) {
     if (ordersNotifier.value.isEmpty) {
-      return;
+      return false;
+    }
+    if (!InventoryService.instance.borrowAll(ordersNotifier.value)) {
+      return false;
     }
 
     final submittedOrders = ordersNotifier.value.map((order) {
@@ -52,6 +60,7 @@ class MyOrdersPage extends StatefulWidget {
       ...submittedOrdersNotifier.value,
     ];
     ordersNotifier.value = [];
+    return true;
   }
 
   @override
@@ -80,8 +89,10 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       cancelText: 'Cancel',
     );
     if (selectedDate == null) return;
-    final date = '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
-    final orders = List<Map<String, dynamic>>.from(MyOrdersPage.ordersNotifier.value);
+    final date =
+        '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
+    final orders =
+        List<Map<String, dynamic>>.from(MyOrdersPage.ordersNotifier.value);
     final order = Map<String, dynamic>.from(orders[index]);
     order['return_date'] = date;
     orders[index] = order;
@@ -94,6 +105,16 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     );
     final order = Map<String, dynamic>.from(orders[index]);
     final newQuantity = (order['quantity'] as int) + change;
+
+    if (change > 0 &&
+        newQuantity >
+            InventoryService.instance
+                .availableQuantity(order['book'] as Book)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No more copies are available')),
+      );
+      return;
+    }
 
     if (newQuantity <= 0) {
       orders.removeAt(index);
@@ -327,9 +348,11 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white54),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                     textStyle: const TextStyle(fontSize: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9)),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -515,7 +538,10 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         children: [
           const Text(
             'Delivery address',
-            style: TextStyle(color: AppColors.primary, fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(
+                color: AppColors.primary,
+                fontSize: 18,
+                fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
           TextField(
@@ -525,7 +551,9 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               prefixIcon: const Icon(Icons.location_on_outlined),
               filled: true,
               fillColor: AppColors.background,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none),
             ),
           ),
         ],
@@ -583,10 +611,14 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             child: ElevatedButton.icon(
               onPressed: () {
                 final address = _addressController.text.trim();
-                final missingDate = orders.any((order) => order['return_date'] == null);
+                final missingDate =
+                    orders.any((order) => order['return_date'] == null);
                 if (address.isEmpty || missingDate) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(address.isEmpty ? 'Please enter your address' : 'Please choose a return date for every book')),
+                    SnackBar(
+                        content: Text(address.isEmpty
+                            ? 'Please enter your address'
+                            : 'Please choose a return date for every book')),
                   );
                   return;
                 }
@@ -679,7 +711,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
 
   Widget _fallbackBookCover(Book book) {
     return Container(
-      color: book.color ?? AppColors.secondary,
+      color: book.shelfColor,
       child: const Center(
         child: Icon(
           Icons.menu_book_rounded,

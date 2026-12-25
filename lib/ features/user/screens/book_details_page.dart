@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
+import '../../../shared/services/inventory_service.dart';
 import '../../../shared/services/book_service.dart';
 import 'my_orders_page.dart';
 
@@ -15,12 +16,28 @@ class BookDetailsPage extends StatefulWidget {
 }
 
 class _BookDetailsPageState extends State<BookDetailsPage> {
+  @override
+  void initState() {
+    super.initState();
+    InventoryService.instance.versionNotifier.addListener(_onInventoryChanged);
+  }
 
+  void _onInventoryChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    InventoryService.instance.versionNotifier
+        .removeListener(_onInventoryChanged);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
-    final isAvailable = book.quantity > 0;
+    final availableQuantity = InventoryService.instance.availableQuantity(book);
+    final isAvailable = availableQuantity > 0;
     final isFavorite = FavoriteService.instance.isFavorite(book.id);
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -84,7 +101,8 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                                   borderRadius: BorderRadius.circular(14),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.28),
+                                      color:
+                                          Colors.black.withValues(alpha: 0.28),
                                       blurRadius: 18,
                                       offset: const Offset(0, 10),
                                     ),
@@ -172,7 +190,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                             child: _infoColumn(
                               label: 'Available',
                               value: isAvailable
-                                  ? '${book.quantity} copies'
+                                  ? '$availableQuantity copies'
                                   : 'Out of stock',
                               valueColor: isAvailable
                                   ? AppColors.primary
@@ -243,21 +261,25 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                 child: ElevatedButton(
                   onPressed: isAvailable
                       ? () {
-                    MyOrdersPage.addBook(book);
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: const Text(
-                            'Borrow request added to My Orders',
-                          ),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                  }
+                          final added = MyOrdersPage.addBook(book);
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  added
+                                      ? 'Borrow request added to My Orders'
+                                      : 'No more copies are available',
+                                ),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                        }
                       : null,
                   child: Text(
-                    isAvailable ? 'Add to Borrow Order' : 'Currently Unavailable',
+                    isAvailable
+                        ? 'Add to Borrow Order'
+                        : 'Currently Unavailable',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -341,7 +363,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
   }
 
   Widget _fallbackBookCover(Book book) {
-    final baseColor = book.color ?? AppColors.primary;
+    final baseColor = book.shelfColor;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(

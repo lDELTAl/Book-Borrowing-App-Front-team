@@ -1,12 +1,66 @@
 import 'package:flutter/foundation.dart';
+import '../../ core/ network/api_client.dart';
+import '../../ core/ network/api_endpoints.dart';
 import '../models/book.dart';
+
+class BookApiService {
+  const BookApiService({required this.apiClient, required this.endpoints});
+
+  final ApiClient apiClient;
+  final ApiEndpoints endpoints;
+
+  Future<List<Book>> fetchBooks({bool authenticated = false}) async {
+    final response = await apiClient.get(
+      endpoints.path(ApiEndpoints.books),
+      authenticated: authenticated,
+    );
+    final data = response is Map ? response['data'] : response;
+    if (data is! List) {
+      throw const FormatException('Expected a list of books from the API.');
+    }
+    return data
+        .whereType<Map>()
+        .map((record) => Book.fromJson(Map<String, dynamic>.from(record)))
+        .toList();
+  }
+
+  Future<Book> createBook(Book book) async {
+    final response = await apiClient.post(
+      endpoints.path(ApiEndpoints.createBook),
+      body: book.toJson(),
+      authenticated: true,
+    );
+    return Book.fromJson(_asMap(response));
+  }
+
+  Future<Book> updateBook(Book book) async {
+    final response = await apiClient.put(
+      endpoints.path(
+        ApiEndpoints.updateBook,
+        parameters: {'id': book.id.toString()},
+      ),
+      body: book.toJson(),
+      authenticated: true,
+    );
+    return Book.fromJson(_asMap(response));
+  }
+
+  Map<String, dynamic> _asMap(dynamic response) {
+    final data = response is Map && response['data'] is Map
+        ? response['data']
+        : response;
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    throw const FormatException('Expected a JSON book object from the API.');
+  }
+}
 
 class FavoriteService {
   FavoriteService._();
   static final FavoriteService instance = FavoriteService._();
 
   final ValueNotifier<List<Book>> favoritesNotifier =
-  ValueNotifier<List<Book>>([]);
+      ValueNotifier<List<Book>>([]);
 
   List<Book> get favorites => favoritesNotifier.value;
 
@@ -28,7 +82,6 @@ class FavoriteService {
   }
 
   void removeFavorite(int bookId) {
-    favoritesNotifier.value =
-        favorites.where((b) => b.id != bookId).toList();
+    favoritesNotifier.value = favorites.where((b) => b.id != bookId).toList();
   }
 }
