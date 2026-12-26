@@ -1,4 +1,5 @@
 import '../../../../ core/ network/api_client.dart';
+import '../../../../ core/ network/api_configuration.dart';
 import '../../../../ core/ network/api_endpoints.dart';
 import '../../../../ core/storage/token_storage.dart';
 import '../models/user.dart';
@@ -27,6 +28,18 @@ class AuthService {
   })  : _apiClient = apiClient,
         _endpoints = endpoints,
         _tokenStorage = tokenStorage;
+
+  static AuthService? fromConfiguration({TokenStorage? tokenStorage}) {
+    final baseUri = ApiConfiguration.baseUri;
+    if (baseUri == null) return null;
+
+    final storage = tokenStorage ?? TokenStorage();
+    return AuthService(
+      apiClient: ApiClient(baseUri: baseUri, tokenStorage: storage),
+      endpoints: ApiConfiguration.endpoints,
+      tokenStorage: storage,
+    );
+  }
 
   final ApiClient _apiClient;
   final ApiEndpoints _endpoints;
@@ -105,12 +118,19 @@ class AuthService {
     );
   }
 
-  Future<Map<String, dynamic>> currentUser() async {
+  Future<User> currentUser() async {
     final response = await _apiClient.get(
       _endpoints.path(ApiEndpoints.currentUser),
       authenticated: true,
     );
-    return _asMap(response);
+    final payload = _asMap(response);
+    final user = User.fromJson(_asMap(payload['data']));
+    if (user.id == 0 || (user.role != 'reader' && user.role != 'admin')) {
+      throw const FormatException(
+        'The current-user response did not include a valid account profile.',
+      );
+    }
+    return user;
   }
 
   Future<void> logout() async {
@@ -123,6 +143,8 @@ class AuthService {
       await _tokenStorage.clearToken();
     }
   }
+
+  void close() => _apiClient.close();
 
   Map<String, dynamic> _asMap(dynamic response) {
     if (response is Map<String, dynamic>) return response;

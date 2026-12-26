@@ -23,6 +23,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
   final _descriptionController = TextEditingController();
   final _imageUrlController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  final _pageHorizontalController = ScrollController();
+  final _tableHorizontalController = ScrollController();
   LibraryCatalogRepository? _catalogRepository;
   bool _isSavingBook = false;
   bool _isSavingCategory = false;
@@ -66,6 +68,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
     _priceController.dispose();
     _descriptionController.dispose();
     _imageUrlController.dispose();
+    _pageHorizontalController.dispose();
+    _tableHorizontalController.dispose();
     _catalogRepository?.close();
     LibraryCatalogStore.instance.booksNotifier
         .removeListener(_onCatalogChanged);
@@ -267,20 +271,32 @@ class _AdminHomePageState extends State<AdminHomePage> {
       selectedIndex: 0,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 1050;
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(constraints.maxWidth < 700 ? 18 : 30),
-            child: wide
-                ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(child: _booksPanel()),
-                    const SizedBox(width: 20),
-                    SizedBox(width: 300, child: _bookForm())
-                  ])
-                : Column(children: [
-                    _booksPanel(),
-                    const SizedBox(height: 20),
-                    _bookForm()
-                  ]),
+          final contentWidth = constraints.maxWidth < 1250
+              ? 1250.0
+              : constraints.maxWidth;
+          return Scrollbar(
+            controller: _pageHorizontalController,
+            thumbVisibility: true,
+            trackVisibility: true,
+            child: SingleChildScrollView(
+              controller: _pageHorizontalController,
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: contentWidth,
+                child: SingleChildScrollView(
+                  padding:
+                      EdgeInsets.all(constraints.maxWidth < 700 ? 18 : 30),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: _booksPanel()),
+                      const SizedBox(width: 20),
+                      SizedBox(width: 300, child: _bookForm()),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           );
         },
       ),
@@ -359,8 +375,13 @@ class _AdminHomePageState extends State<AdminHomePage> {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: Colors.grey.shade300)),
-      child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+      child: Scrollbar(
+          controller: _tableHorizontalController,
+          thumbVisibility: true,
+          trackVisibility: true,
+          child: SingleChildScrollView(
+              controller: _tableHorizontalController,
+              scrollDirection: Axis.horizontal,
           child: DataTable(
             headingTextStyle: const TextStyle(
                 fontWeight: FontWeight.bold, color: AppColors.primary),
@@ -386,7 +407,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                           tooltip: 'Edit book'))
                     ]))
                 .toList(),
-          )),
+          ))),
     );
   }
 

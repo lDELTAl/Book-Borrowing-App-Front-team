@@ -13,7 +13,7 @@ class ApiConfiguration {
     ApiEndpoints.adminLogin: 'auth/admin/login',
     ApiEndpoints.register: 'auth/register',
     ApiEndpoints.logout: 'auth/logout',
-    ApiEndpoints.currentUser: 'auth/users/me',
+    ApiEndpoints.currentUser: 'users/me',
     ApiEndpoints.books: 'books',
     ApiEndpoints.categories: 'categories',
     ApiEndpoints.createCategory: 'admin/categories',

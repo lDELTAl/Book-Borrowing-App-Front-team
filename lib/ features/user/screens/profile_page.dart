@@ -3,6 +3,7 @@ import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../ core/storage/token_storage.dart';
 import '../../authentication/login&register/models/user.dart';
+import '../../authentication/login&register/ services/auth_service.dart';
 import '../../authentication/login&register/ services/auth_session_store.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -183,10 +184,18 @@ class ProfilePage extends StatelessWidget {
   }
 
   Future<void> _logout(BuildContext context) async {
-    AuthSessionStore.instance.clear();
-    await TokenStorage().clearToken();
-    if (context.mounted) {
-      AppRouter.replaceAndClear(context, AppRouter.login);
+    final service = AuthService.fromConfiguration();
+    try {
+      if (service != null) await service.logout();
+    } catch (_) {
+      // Always clear local credentials even if the server cannot be reached.
+    } finally {
+      service?.close();
+      AuthSessionStore.instance.clear();
+      await TokenStorage().clearToken();
+      if (context.mounted) {
+        AppRouter.replaceAndClear(context, AppRouter.login);
+      }
     }
   }
 
