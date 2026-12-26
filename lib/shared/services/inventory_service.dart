@@ -13,7 +13,7 @@ class InventoryService {
 
   void registerBooks(Iterable<Book> books) {
     for (final book in books) {
-      _totalQuantities.putIfAbsent(book.id, () => book.quantity);
+      _totalQuantities[book.id] = book.quantity;
     }
   }
 

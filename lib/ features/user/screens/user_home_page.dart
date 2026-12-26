@@ -14,7 +14,8 @@ class UserHomePage extends StatefulWidget {
   State<UserHomePage> createState() => _UserHomePageState();
 }
 
-class _UserHomePageState extends State<UserHomePage> {
+class _UserHomePageState extends State<UserHomePage>
+    with WidgetsBindingObserver {
   List<String> get categories =>
       ['All', ...LibraryCatalogStore.instance.categories];
   List<Book> get books => LibraryCatalogStore.instance.books;
@@ -26,10 +27,12 @@ class _UserHomePageState extends State<UserHomePage> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   LibraryCatalogRepository? _catalogRepository;
+  bool _isRefreshingCatalog = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     InventoryService.instance.registerBooks(books);
     LibraryCatalogStore.instance.booksNotifier.addListener(_onCatalogChanged);
     LibraryCatalogStore.instance.categoriesNotifier
@@ -45,11 +48,21 @@ class _UserHomePageState extends State<UserHomePage> {
   }
 
   Future<void> _loadCatalog() async {
+    final repository = _catalogRepository;
+    if (repository == null || _isRefreshingCatalog) return;
+    _isRefreshingCatalog = true;
     try {
-      await _catalogRepository?.refresh();
+      await repository.refresh();
     } catch (_) {
       // The catalog state keeps the readable error for the empty-state UI.
+    } finally {
+      _isRefreshingCatalog = false;
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadCatalog();
   }
 
   void _onCatalogChanged() {
@@ -63,6 +76,7 @@ class _UserHomePageState extends State<UserHomePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     LibraryCatalogStore.instance.booksNotifier
         .removeListener(_onCatalogChanged);
     LibraryCatalogStore.instance.categoriesNotifier
@@ -235,52 +249,66 @@ class _UserHomePageState extends State<UserHomePage> {
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: filtered.isEmpty
-                  ? Center(
-                      child: _catalog.stateNotifier.value ==
-                              CatalogLoadState.loading
-                          ? const CircularProgressIndicator()
-                          : _catalog.stateNotifier.value ==
-                                  CatalogLoadState.error
-                              ? Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 24),
-                                      child: Text(
-                                        _catalog.errorNotifier.value ??
-                                            'Could not load the catalog.',
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                            color: Colors.grey, fontSize: 15),
-                                      ),
-                                    ),
-                                    TextButton.icon(
-                                      onPressed: _loadCatalog,
-                                      icon: const Icon(Icons.refresh),
-                                      label: const Text('Try again'),
-                                    ),
-                                  ],
-                                )
-                              : Text(
-                                  books.isEmpty
-                                      ? 'No books are available yet.'
-                                      : 'No matching books found',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                      color: Colors.grey, fontSize: 15),
-                                ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: (filtered.length / 6).ceil(),
-                      itemBuilder: (context, index) {
-                        return buildShelf(
-                          filtered.skip(index * 6).take(6).toList(),
-                        );
-                      },
-                    ),
+              child: RefreshIndicator(
+                onRefresh: _loadCatalog,
+                child: filtered.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.sizeOf(context).height * 0.55,
+                            child: Center(
+                              child: _catalog.stateNotifier.value ==
+                                      CatalogLoadState.loading
+                                  ? const CircularProgressIndicator()
+                                  : _catalog.stateNotifier.value ==
+                                          CatalogLoadState.error
+                                      ? Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 24),
+                                              child: Text(
+                                                _catalog.errorNotifier.value ??
+                                                    'Could not load the catalog.',
+                                                textAlign: TextAlign.center,
+                                                style: const TextStyle(
+                                                    color: Colors.grey,
+                                                    fontSize: 15),
+                                              ),
+                                            ),
+                                            TextButton.icon(
+                                              onPressed: _loadCatalog,
+                                              icon: const Icon(Icons.refresh),
+                                              label: const Text('Try again'),
+                                            ),
+                                          ],
+                                        )
+                                      : Text(
+                                          books.isEmpty
+                                              ? 'No books are available yet.'
+                                              : 'No matching books found',
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                              color: Colors.grey, fontSize: 15),
+                                        ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(16),
+                        itemCount: (filtered.length / 6).ceil(),
+                        itemBuilder: (context, index) {
+                          return buildShelf(
+                            filtered.skip(index * 6).take(6).toList(),
+                          );
+                        },
+                      ),
+              ),
             ),
           ],
         ),

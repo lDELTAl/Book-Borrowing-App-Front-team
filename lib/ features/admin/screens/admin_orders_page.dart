@@ -115,7 +115,8 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       final confirmed = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: Text(rejecting ? 'Reject this order?' : 'Mark as returned?'),
+              title:
+                  Text(rejecting ? 'Reject this order?' : 'Mark as returned?'),
               content: Text(
                 rejecting
                     ? 'The order will disappear from the manager list and remain visible to the borrower as rejected.'
@@ -158,9 +159,36 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     final orderId = order.id;
     if (orderId == null || nextStatus == order.paymentStatus) return;
 
+    if (nextStatus == 'rejected') {
+      final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Reject payment and cancel this order?'),
+              content: const Text(
+                'The order will be cancelled. If its books were already deducted from stock, their quantities will be restored.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Keep order'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Reject payment'),
+                ),
+              ],
+            ),
+          ) ??
+          false;
+      if (!confirmed || !mounted) return;
+    }
+
     await _performOrderUpdate(
       orderId: orderId,
-      successMessage: 'Payment status updated.',
+      successMessage: nextStatus == 'rejected'
+          ? 'Payment rejected, order cancelled, and deducted stock restored.'
+          : 'Payment status updated.',
+      removeAfterUpdate: nextStatus == 'rejected',
       updateRequest: (service) => service.updatePaymentStatus(
         orderId: orderId,
         paymentStatus: nextStatus,
