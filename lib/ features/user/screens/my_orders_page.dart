@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../ core/ network/api_client.dart';
+import '../../../ core/ network/api_configuration.dart';
+import '../../../shared/models/borrow_order.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
+import '../../../shared/models/order_item.dart';
 import '../../../shared/services/inventory_service.dart';
+import '../../../shared/services/order_api_service.dart';
 
 class MyOrdersPage extends StatefulWidget {
   const MyOrdersPage({super.key});
@@ -34,33 +39,51 @@ class MyOrdersPage extends StatefulWidget {
     return true;
   }
 
-  static bool completePayment({
+  static Future<BorrowOrder> submitOrder({
     required String address,
     required String transferCode,
-  }) {
+  }) async {
     if (ordersNotifier.value.isEmpty) {
-      return false;
-    }
-    if (!InventoryService.instance.borrowAll(ordersNotifier.value)) {
-      return false;
+      throw const ApiException('The borrowing cart is empty.');
     }
 
-    final submittedOrders = ordersNotifier.value.map((order) {
-      return {
-        ...Map<String, dynamic>.from(order),
-        'status': 'Pending approval',
-        'payment': 'Paid',
-        'address': address,
-        'transfer_code': transferCode,
-      };
-    }).toList();
+    final service = OrderApiService.fromConfiguration();
+    if (service == null) {
+      throw ApiException(ApiConfiguration.configurationError);
+    }
 
-    submittedOrdersNotifier.value = [
-      ...submittedOrders,
-      ...submittedOrdersNotifier.value,
-    ];
-    ordersNotifier.value = [];
-    return true;
+    final order = BorrowOrder(
+      items: ordersNotifier.value.map((entry) {
+        final book = entry['book'] as Book;
+        final returnDate =
+            DateTime.tryParse(entry['return_date'] as String? ?? '');
+        return OrderItem(
+          bookId: book.id,
+          quantity: entry['quantity'] as int,
+          bookTitle: book.title,
+          returnDate: returnDate,
+          unitPrice: book.price,
+        );
+      }).toList(),
+      status: 'pending',
+    );
+
+    try {
+      final submitted = await service.createOrder(
+        order: order,
+        deliveryLocation: address,
+        paymentMethod: 'sham_cash',
+        transactionReference: transferCode,
+      );
+      submittedOrdersNotifier.value = [
+        submitted.toJson(),
+        ...submittedOrdersNotifier.value,
+      ];
+      ordersNotifier.value = [];
+      return submitted;
+    } finally {
+      service.close();
+    }
   }
 
   @override
@@ -69,6 +92,47 @@ class MyOrdersPage extends StatefulWidget {
 
 class _MyOrdersPageState extends State<MyOrdersPage> {
   final _addressController = TextEditingController();
+  bool _loadingOrders = true;
+  String? _ordersError;
+
+  @override
+  void initState() {
+    super.initState();
+    MyOrdersPage.submittedOrdersNotifier.value = [];
+    _loadSubmittedOrders();
+  }
+
+  Future<void> _loadSubmittedOrders() async {
+    final service = OrderApiService.fromConfiguration();
+    if (service == null) {
+      if (mounted) {
+        setState(() {
+          _ordersError = ApiConfiguration.configurationError;
+          _loadingOrders = false;
+        });
+      }
+      return;
+    }
+
+    try {
+      final orders = await service.fetchMyOrders();
+      if (!mounted) return;
+      MyOrdersPage.submittedOrdersNotifier.value =
+          orders.map((order) => order.toJson()).toList();
+      setState(() {
+        _ordersError = null;
+        _loadingOrders = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _ordersError = error is ApiException ? error.message : error.toString();
+        _loadingOrders = false;
+      });
+    } finally {
+      service.close();
+    }
+  }
 
   @override
   void dispose() {
@@ -78,7 +142,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
 
   Future<void> _pickReturnDate(int index) async {
     final today = DateTime.now();
-    final firstDate = DateTime(today.year, today.month, today.day);
+    final firstDate = DateTime(today.year, today.month, today.day + 1);
     final selectedDate = await showDatePicker(
       context: context,
       initialDate: firstDate,
@@ -218,6 +282,34 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     List<Map<String, dynamic>> submittedOrders,
   ) {
     if (orders.isEmpty && submittedOrders.isEmpty) {
+      if (_loadingOrders) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (_ordersError != null) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_ordersError!, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                TextButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _loadingOrders = true;
+                      _ordersError = null;
+                    });
+                    _loadSubmittedOrders();
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Try again'),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
       return _buildEmptyState();
     }
 
@@ -385,12 +477,19 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   }
 
   Widget _buildSubmittedOrderCard(Map<String, dynamic> order) {
-    final book = order['book'] as Book;
-    final quantity = order['quantity'] as int;
+    final items = (order['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+    final orderId = order['id']?.toString();
+    final status = (order['status'] ?? 'pending').toString();
+    final paymentStatus = (order['payment_status'] ?? 'unpaid').toString();
+    final total = order['total_amount'];
+    final address = order['delivery_location']?.toString();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -398,62 +497,77 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           color: AppColors.secondary.withValues(alpha: 0.18),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: 64,
-              height: 82,
-              child: _buildBookImage(book),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                orderId == null ? 'Borrowing request' : 'Order #$orderId',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              if (total != null)
                 Text(
-                  book.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  '\$${double.tryParse(total.toString())?.toStringAsFixed(2) ?? total}',
                   style: const TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 15,
+                    color: AppColors.secondary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  'Quantity: $quantity',
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-                if (order['return_date'] != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Return date: ${order['return_date']}',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...items.map((item) {
+            final title = item['book_title']?.toString() ??
+                'Book #${item['book_id'] ?? ''}';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.menu_book_outlined,
+                      size: 18, color: AppColors.secondary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '$title · Qty ${item['quantity'] ?? 0}'
+                      '${item['return_date'] == null ? '' : ' · Return ${item['return_date']}'}',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _statusChip(
-                      text: order['status'] as String,
-                      color: AppColors.accent,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            );
+          }),
+          if (address != null && address.isNotEmpty) ...[
+            const Divider(height: 20),
+            Text('Delivery: $address',
+                style: const TextStyle(color: AppColors.textSecondary)),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _statusChip(
+                text: 'Order: ${_orderStatusLabel(status)}',
+                color: status == 'cancelled' ? AppColors.error : AppColors.accent,
+              ),
+              _statusChip(
+                text: 'Payment: $paymentStatus',
+                color: paymentStatus.toLowerCase() == 'paid'
+                    ? AppColors.success
+                    : AppColors.textSecondary,
+              ),
+            ],
           ),
         ],
       ),
@@ -477,6 +591,15 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       ),
     );
   }
+
+  String _orderStatusLabel(String status) => switch (status) {
+        'preparing' => 'Preparing',
+        'sent' => 'Sent',
+        'received' => 'Received',
+        'cancelled' => 'Rejected',
+        'returned' => 'Returned',
+        _ => status,
+      };
 
   Widget _buildQuantityControl(int index, int quantity) {
     return Container(

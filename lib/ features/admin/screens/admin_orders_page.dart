@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
-import '../../../shared/services/admin_order_store.dart';
+import '../../../ core/ network/api_client.dart';
+import '../../../ core/ network/api_configuration.dart';
+import '../../../shared/models/borrow_order.dart';
+import '../../../shared/services/order_api_service.dart';
 import '../widgets/admin_shell.dart';
 
 class AdminOrdersPage extends StatefulWidget {
@@ -11,36 +14,207 @@ class AdminOrdersPage extends StatefulWidget {
 }
 
 class _AdminOrdersPageState extends State<AdminOrdersPage> {
+  static const _orderStatuses = [
+    'All',
+    'pending_approval',
+    'preparing',
+    'sent',
+    'received',
+  ];
+  static const _paymentStatuses = ['All', 'unpaid', 'paid', 'rejected'];
+
   String orderFilter = 'All';
   String paymentFilter = 'All';
+  List<BorrowOrder> _orders = [];
+  bool _loading = true;
+  String? _error;
+  final Set<int> _updatingOrders = {};
 
-  AdminOrderStore get _orderStore => AdminOrderStore.instance;
-  List<Map<String, String>> get orders => _orderStore.orders;
-
-  List<Map<String, String>> get filteredOrders => orders
-      .where((order) =>
-          (orderFilter == 'All' || order['status'] == orderFilter) &&
-          (paymentFilter == 'All' || order['payment'] == paymentFilter))
-      .toList();
+  List<BorrowOrder> get filteredOrders => _orders.where((order) {
+        final matchesOrder =
+            orderFilter == 'All' || order.status == orderFilter;
+        final paymentStatus = order.paymentStatus ?? 'unpaid';
+        final matchesPayment =
+            paymentFilter == 'All' || paymentStatus == paymentFilter;
+        return matchesOrder && matchesPayment;
+      }).toList();
 
   @override
   void initState() {
     super.initState();
-    _orderStore.ordersNotifier.addListener(_onOrdersChanged);
-    _orderStore.stateNotifier.addListener(_onOrdersChanged);
-    _orderStore.errorNotifier.addListener(_onOrdersChanged);
+    _loadOrders();
   }
 
-  void _onOrdersChanged() {
-    if (mounted) setState(() {});
+  Future<void> _loadOrders() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    final service = OrderApiService.fromConfiguration();
+    if (service == null) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = ApiConfiguration.configurationError;
+      });
+      return;
+    }
+
+    try {
+      final orders = await service.fetchAdminOrders();
+      if (!mounted) return;
+      setState(() {
+        _orders = orders;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error is ApiException ? error.message : error.toString();
+      });
+    } finally {
+      service.close();
+    }
   }
 
-  @override
-  void dispose() {
-    _orderStore.ordersNotifier.removeListener(_onOrdersChanged);
-    _orderStore.stateNotifier.removeListener(_onOrdersChanged);
-    _orderStore.errorNotifier.removeListener(_onOrdersChanged);
-    super.dispose();
+  Future<void> _changeOrderStatus(
+    BorrowOrder order,
+    String nextStatus,
+  ) async {
+    final orderId = order.id;
+    if (orderId == null || nextStatus == order.status) return;
+
+    if (nextStatus == 'sent') {
+      final shouldSend = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Mark order as sent?'),
+              content: const Text(
+                'The backend will deduct the requested copies from the library stock when this change succeeds.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Confirm'),
+                ),
+              ],
+            ),
+          ) ??
+          false;
+      if (!shouldSend || !mounted) return;
+    }
+
+    if (nextStatus == 'cancelled' || nextStatus == 'returned') {
+      final rejecting = nextStatus == 'cancelled';
+      final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: Text(rejecting ? 'Reject this order?' : 'Mark as returned?'),
+              content: Text(
+                rejecting
+                    ? 'The order will disappear from the manager list and remain visible to the borrower as rejected.'
+                    : 'The order will disappear from both the manager and borrower order lists.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Confirm'),
+                ),
+              ],
+            ),
+          ) ??
+          false;
+      if (!confirmed || !mounted) return;
+    }
+
+    await _performOrderUpdate(
+      orderId: orderId,
+      successMessage: nextStatus == 'cancelled'
+          ? 'Order rejected and removed from the manager list.'
+          : nextStatus == 'returned'
+              ? 'Order marked as returned and removed from the lists.'
+              : 'Order status updated.',
+      removeAfterUpdate: nextStatus == 'cancelled' || nextStatus == 'returned',
+      updateRequest: (service) =>
+          service.updateOrderStatus(orderId: orderId, status: nextStatus),
+      applyUpdate: (current) => current.copyWith(status: nextStatus),
+    );
+  }
+
+  Future<void> _changePaymentStatus(
+    BorrowOrder order,
+    String nextStatus,
+  ) async {
+    final orderId = order.id;
+    if (orderId == null || nextStatus == order.paymentStatus) return;
+
+    await _performOrderUpdate(
+      orderId: orderId,
+      successMessage: 'Payment status updated.',
+      updateRequest: (service) => service.updatePaymentStatus(
+        orderId: orderId,
+        paymentStatus: nextStatus,
+      ),
+      applyUpdate: (current) => current.copyWith(paymentStatus: nextStatus),
+    );
+  }
+
+  Future<void> _performOrderUpdate({
+    required int orderId,
+    required String successMessage,
+    bool removeAfterUpdate = false,
+    required Future<void> Function(OrderApiService service) updateRequest,
+    required BorrowOrder Function(BorrowOrder current) applyUpdate,
+  }) async {
+    if (_updatingOrders.contains(orderId)) return;
+    final service = OrderApiService.fromConfiguration();
+    if (service == null) {
+      _showMessage(ApiConfiguration.configurationError, isError: true);
+      return;
+    }
+
+    setState(() => _updatingOrders.add(orderId));
+    try {
+      await updateRequest(service);
+      if (!mounted) return;
+      setState(() {
+        if (removeAfterUpdate) {
+          _orders.removeWhere((item) => item.id == orderId);
+        } else {
+          final index = _orders.indexWhere((item) => item.id == orderId);
+          if (index != -1) _orders[index] = applyUpdate(_orders[index]);
+        }
+      });
+      _showMessage(successMessage);
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is ApiException ? error.message : error.toString();
+      _showMessage(message, isError: true);
+    } finally {
+      service.close();
+      if (mounted) setState(() => _updatingOrders.remove(orderId));
+    }
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError ? AppColors.error : AppColors.primary,
+        ),
+      );
   }
 
   @override
@@ -63,7 +237,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Review borrowing requests and update their status.',
+                'View borrowing requests and payment details from the server.',
                 style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 22),
@@ -74,26 +248,47 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                   _filter(
                     'Order Status',
                     orderFilter,
-                    [
-                      'All',
-                      'Pending approval',
-                      'Preparing',
-                      'Sent',
-                      'Received',
-                    ],
+                    _orderStatuses,
                     (value) => setState(() => orderFilter = value),
+                    labelFor: _orderStatusLabel,
                   ),
                   _filter(
                     'Payment',
                     paymentFilter,
-                    ['All', 'Paid', 'Unpaid'],
+                    _paymentStatuses,
                     (value) => setState(() => paymentFilter = value),
+                    labelFor: _paymentStatusLabel,
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _loading ? null : _loadOrders,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Refresh'),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
-              if (filteredOrders.isEmpty)
-                _emptyOrders()
+              if (_loading)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
+              else if (_error != null)
+                _messageCard(
+                  _error!,
+                  action: TextButton.icon(
+                    onPressed: _loadOrders,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Try again'),
+                  ),
+                )
+              else if (filteredOrders.isEmpty)
+                _messageCard(
+                  _orders.isEmpty
+                      ? 'No borrowing requests have been found.'
+                      : 'No requests match the selected filters.',
+                )
               else
                 ...filteredOrders.map(_orderCard),
             ],
@@ -107,8 +302,9 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     String label,
     String value,
     List<String> items,
-    ValueChanged<String> onChanged,
-  ) {
+    ValueChanged<String> onChanged, {
+    required String Function(String) labelFor,
+  }) {
     return Container(
       width: 190,
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -126,7 +322,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
               .map(
                 (item) => DropdownMenuItem(
                   value: item,
-                  child: Text(item, overflow: TextOverflow.ellipsis),
+                  child: Text(labelFor(item), overflow: TextOverflow.ellipsis),
                 ),
               )
               .toList(),
@@ -138,8 +334,26 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     );
   }
 
-  Widget _orderCard(Map<String, String> order) {
+  Widget _orderCard(BorrowOrder order) {
     final compact = MediaQuery.sizeOf(context).width < 900;
+    final borrower = [
+      order.borrowerName ?? 'User #${order.userId ?? '—'}',
+      if (order.borrowerPhone != null && order.borrowerPhone!.isNotEmpty)
+        order.borrowerPhone!,
+    ].join('\n');
+    final books = order.items.isEmpty
+        ? '—'
+        : order.items
+            .map((item) =>
+                '${item.bookTitle ?? 'Book #${item.bookId}'} × ${item.quantity}')
+            .join('\n');
+    final returnDates = order.items
+        .map((item) => item.returnDate)
+        .whereType<DateTime>()
+        .map(_formatDate)
+        .toSet()
+        .join(', ');
+    final paymentStatus = order.paymentStatus ?? 'unpaid';
 
     return Container(
       width: double.infinity,
@@ -166,18 +380,13 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             runSpacing: 14,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _detail('Order ID', order['id']!, width: compact ? 120 : 100),
-              _detail('Borrower', order['borrower']!,
-                  width: compact ? 220 : 190),
-              _detail('Books & quantities', order['books']!,
-                  width: compact ? 260 : 280),
-              _detail('Return date', order['return_date']!,
-                  width: compact ? 150 : 135),
-              _statusDropdown(
-                order,
-                'status',
-                ['Pending approval', 'Preparing', 'Sent', 'Received'],
-              ),
+              _detail('Order ID', order.id?.toString() ?? '—',
+                  width: compact ? 120 : 100),
+              _detail('Borrower', borrower, width: compact ? 220 : 190),
+              _detail('Books & quantities', books, width: compact ? 260 : 280),
+              _detail('Return date(s)', returnDates.isEmpty ? '—' : returnDates,
+                  width: compact ? 180 : 170),
+              _orderStatusControl(order),
             ],
           ),
           const Padding(
@@ -197,12 +406,21 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             runSpacing: 14,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _detail('Delivery address', order['address']!,
+              _detail('Delivery address', order.deliveryLocation ?? '—',
                   width: compact ? 240 : 280),
-              _detail('Transfer amount', '\$${order['amount']!}', width: 130),
-              _detail('Transfer code', order['transfer_code']!,
-                  width: compact ? 180 : 170),
-              _statusDropdown(order, 'payment', ['Paid', 'Unpaid']),
+              _detail('Order total', _formatAmount(order.totalAmount),
+                  width: 130),
+              _detail(
+                'Transfer code',
+                order.transactionReference?.isNotEmpty == true
+                    ? order.transactionReference!
+                    : '—',
+                width: compact ? 180 : 170,
+              ),
+              _detail(
+                  'Payment method', _paymentMethodLabel(order.paymentMethod),
+                  width: compact ? 160 : 150),
+              _paymentStatusControl(order, paymentStatus),
             ],
           ),
         ],
@@ -226,7 +444,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
           const SizedBox(height: 4),
           Text(
             value,
-            maxLines: 2,
+            maxLines: 5,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.textPrimary,
@@ -238,48 +456,100 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     );
   }
 
-  Widget _statusDropdown(
-    Map<String, String> order,
-    String field,
-    List<String> values,
-  ) {
-    final value = order[field]!;
-    final color = field == 'payment'
-        ? (value == 'Paid' ? const Color(0xFFB9E5D0) : const Color(0xFFE58C7B))
-        : (value == 'Sent'
-            ? const Color(0xFFA8BBB2)
-            : value == 'Received'
-                ? const Color(0xFF8996A8)
-                : const Color(0xFFE3E3E0));
+  Widget _orderStatusControl(BorrowOrder order) {
+    final options = switch (order.status) {
+      'preparing' => const ['preparing', 'sent', 'cancelled'],
+      'sent' => const ['sent', 'received'],
+      'received' => const ['received', 'returned'],
+      _ => [order.status],
+    };
+    if (order.id == null || options.length == 1) {
+      return _statusBadge(
+        _orderStatusLabel(order.status),
+        _orderStatusColor(order.status),
+      );
+    }
+    return _statusDropdown(
+      value: order.status,
+      options: options,
+      labelFor: _orderStatusLabel,
+      color: _orderStatusColor(order.status),
+      disabled: _updatingOrders.contains(order.id),
+      onChanged: (value) => _changeOrderStatus(order, value),
+    );
+  }
 
+  Widget _paymentStatusControl(BorrowOrder order, String paymentStatus) {
+    if (order.id == null) {
+      return _statusBadge(
+        _paymentStatusLabel(paymentStatus),
+        _paymentStatusColor(paymentStatus),
+      );
+    }
+    return _statusDropdown(
+      value: paymentStatus,
+      options: _paymentStatuses.where((status) => status != 'All').toList(),
+      labelFor: _paymentStatusLabel,
+      color: _paymentStatusColor(paymentStatus),
+      disabled: _updatingOrders.contains(order.id),
+      onChanged: (value) => _changePaymentStatus(order, value),
+    );
+  }
+
+  Widget _statusDropdown({
+    required String value,
+    required List<String> options,
+    required String Function(String) labelFor,
+    required Color color,
+    required bool disabled,
+    required ValueChanged<String> onChanged,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: BoxDecoration(
-        color: color,
+        color: color.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(18),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
-          icon: const Icon(Icons.keyboard_arrow_down, size: 17),
-          items: values
-              .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+          isDense: true,
+          icon: const Icon(Icons.keyboard_arrow_down, size: 18),
+          items: options
+              .map((status) => DropdownMenuItem(
+                    value: status,
+                    child: Text(labelFor(status)),
+                  ))
               .toList(),
-          onChanged: (newValue) {
-            if (newValue != null) {
-              setState(() => order[field] = newValue);
-            }
-          },
+          onChanged: disabled
+              ? null
+              : (next) {
+                  if (next != null) onChanged(next);
+                },
         ),
       ),
     );
   }
 
-  Widget _emptyOrders() {
-    final state = _orderStore.stateNotifier.value;
-    final message = state == OrderFeedState.error
-        ? _orderStore.errorNotifier.value ?? 'Could not load orders.'
-        : 'No orders have been loaded yet.';
+  Widget _statusBadge(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  Widget _messageCard(String message, {Widget? action}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(28),
@@ -288,15 +558,63 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.grey.shade300),
       ),
-      child: Center(
-        child: state == OrderFeedState.loading
-            ? const CircularProgressIndicator()
-            : Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
+      child: Column(
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+          if (action != null) ...[
+            const SizedBox(height: 10),
+            action,
+          ],
+        ],
       ),
     );
   }
+
+  String _orderStatusLabel(String status) => switch (status) {
+        'pending_approval' => 'Pending approval',
+        'preparing' => 'Preparing',
+        'sent' => 'Sent',
+        'received' => 'Received',
+        'cancelled' => 'Rejected',
+        'returned' => 'Returned',
+        _ => status,
+      };
+
+  String _paymentStatusLabel(String status) => switch (status) {
+        'unpaid' => 'Unpaid',
+        'paid' => 'Paid',
+        'rejected' => 'Rejected',
+        _ => status,
+      };
+
+  String _paymentMethodLabel(String? method) => switch (method) {
+        'sham_cash' => 'Sham Cash',
+        'cash' => 'Cash',
+        null || '' => '—',
+        _ => method,
+      };
+
+  Color _orderStatusColor(String status) => switch (status) {
+        'sent' || 'received' || 'returned' => AppColors.success,
+        'cancelled' => AppColors.error,
+        _ => AppColors.accent,
+      };
+
+  Color _paymentStatusColor(String status) => switch (status) {
+        'paid' => AppColors.success,
+        'rejected' => AppColors.error,
+        _ => AppColors.accent,
+      };
+
+  String _formatAmount(double? amount) =>
+      amount == null ? '—' : '\$${amount.toStringAsFixed(2)}';
+
+  String _formatDate(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
 }

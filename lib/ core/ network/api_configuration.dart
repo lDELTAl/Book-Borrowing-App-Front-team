@@ -17,6 +17,11 @@ class ApiConfiguration {
     ApiEndpoints.books: 'books',
     ApiEndpoints.categories: 'categories',
     ApiEndpoints.createCategory: 'admin/categories',
+    ApiEndpoints.orders: 'orders/my',
+    ApiEndpoints.createOrder: 'orders',
+    ApiEndpoints.adminOrders: 'admin/orders',
+    ApiEndpoints.updateOrder: 'admin/orders/{id}/status',
+    ApiEndpoints.updatePaymentStatus: 'admin/orders/{id}/payment-status',
     ApiEndpoints.createBook: 'admin/books',
     ApiEndpoints.updateBook: 'admin/books/{id}',
   });

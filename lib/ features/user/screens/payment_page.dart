@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../ core/ network/api_client.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import 'my_orders_page.dart';
@@ -19,6 +20,7 @@ class _PaymentPageState extends State<PaymentPage> {
   final _amountController = TextEditingController();
   final _transferCodeController = TextEditingController();
   bool _paymentCompleted = false;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -27,40 +29,43 @@ class _PaymentPageState extends State<PaymentPage> {
     super.dispose();
   }
 
-  void _submitPayment() {
+  Future<void> _submitPayment() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final completed = MyOrdersPage.completePayment(
-      address: widget.address,
-      transferCode: _transferCodeController.text.trim(),
-    );
-    if (!completed) {
+    setState(() => _isSubmitting = true);
+    try {
+      await MyOrdersPage.submitOrder(
+        address: widget.address,
+        transferCode: _transferCodeController.text.trim(),
+      );
+      if (!mounted) return;
+
+      setState(() => _paymentCompleted = true);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
             content: Text(
-              'Payment could not be completed because the requested stock is no longer available.',
+              'Order submitted. Payment is awaiting administrator verification.',
             ),
+            duration: Duration(seconds: 2),
           ),
         );
-      return;
+
+      Future<void>.delayed(const Duration(milliseconds: 900), () {
+        if (mounted) AppRouter.pop(context);
+      });
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is ApiException
+          ? error.message
+          : 'The order could not be submitted: $error';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
-
-    setState(() => _paymentCompleted = true);
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Payment completed successfully'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-
-    Future<void>.delayed(const Duration(milliseconds: 900), () {
-      if (mounted) AppRouter.pop(context);
-    });
   }
 
   String? _validateAmount(String? value) {
@@ -147,7 +152,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 ),
               ),
               const SizedBox(height: 22),
-              const Text('Amount to pay',
+              const Text('Expected transfer amount',
                   style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 18,
@@ -155,7 +160,7 @@ class _PaymentPageState extends State<PaymentPage> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _amountController,
-                enabled: !_paymentCompleted,
+                enabled: !_paymentCompleted && !_isSubmitting,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 validator: _validateAmount,
@@ -174,7 +179,7 @@ class _PaymentPageState extends State<PaymentPage> {
               ),
               const SizedBox(height: 10),
               Text(
-                  'Required amount: $_formattedTotal. You cannot pay more or less.',
+                  'Estimated amount: $_formattedTotal. The server calculates the official order total.',
                   style: const TextStyle(
                       color: AppColors.textSecondary, fontSize: 13)),
               const SizedBox(height: 22),
@@ -186,7 +191,7 @@ class _PaymentPageState extends State<PaymentPage> {
               const SizedBox(height: 10),
               TextFormField(
                 controller: _transferCodeController,
-                enabled: !_paymentCompleted,
+                enabled: !_paymentCompleted && !_isSubmitting,
                 keyboardType: TextInputType.text,
                 validator: _validateTransferCode,
                 decoration: InputDecoration(
@@ -206,12 +211,26 @@ class _PaymentPageState extends State<PaymentPage> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _paymentCompleted ? null : _submitPayment,
-                  icon: Icon(_paymentCompleted
-                      ? Icons.check_circle_outline
-                      : Icons.payment),
-                  label:
-                      Text(_paymentCompleted ? 'Payment completed' : 'Pay now'),
+                  onPressed: _paymentCompleted || _isSubmitting
+                      ? null
+                      : _submitPayment,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(_paymentCompleted
+                          ? Icons.check_circle_outline
+                          : Icons.payment),
+                  label: Text(_isSubmitting
+                      ? 'Submitting order...'
+                      : _paymentCompleted
+                          ? 'Order submitted'
+                          : 'Submit order'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.secondary,
                     foregroundColor: Colors.white,
