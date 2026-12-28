@@ -62,7 +62,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     }
 
     try {
-      final orders = await service.fetchAdminOrders();
+      final orders = await service.fetchAdminOrders(status: orderFilter);
       if (!mounted) return;
       setState(() {
         _orders = orders;
@@ -277,7 +277,10 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                     'Order Status',
                     orderFilter,
                     _orderStatuses,
-                    (value) => setState(() => orderFilter = value),
+                    (value) {
+                      setState(() => orderFilter = value);
+                      _loadOrders();
+                    },
                     labelFor: _orderStatusLabel,
                   ),
                   _filter(

@@ -94,6 +94,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   final _addressController = TextEditingController();
   bool _loadingOrders = true;
   String? _ordersError;
+  final Set<int> _updatingOrderIds = {};
 
   @override
   void initState() {
@@ -129,6 +130,76 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         _ordersError = error is ApiException ? error.message : error.toString();
         _loadingOrders = false;
       });
+    } finally {
+      service.close();
+    }
+  }
+
+  Future<void> _confirmReceipt(int orderId) async {
+    final service = OrderApiService.fromConfiguration();
+    if (service == null) return;
+    setState(() => _updatingOrderIds.add(orderId));
+    try {
+      await service.updateBorrowerOrderStatus(
+          orderId: orderId, status: 'received');
+      await _loadSubmittedOrders();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Receipt confirmed.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(error is ApiException ? error.message : '$error')),
+        );
+      }
+    } finally {
+      service.close();
+      if (mounted) setState(() => _updatingOrderIds.remove(orderId));
+    }
+  }
+
+  Future<void> _showOrderDetails(int orderId) async {
+    final service = OrderApiService.fromConfiguration();
+    if (service == null) return;
+    try {
+      final order = await service.fetchOrder(orderId);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text('Order #${order.id} details'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Status: ${_orderStatusLabel(order.status)}'),
+              Text('Payment: ${order.paymentStatus ?? 'unpaid'}'),
+              if (order.deliveryLocation?.isNotEmpty == true)
+                Text('Delivery: ${order.deliveryLocation}'),
+              const SizedBox(height: 8),
+              ...order.items.map((item) => Text(
+                    '${item.bookTitle ?? 'Book #${item.bookId}'} × ${item.quantity}',
+                  )),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(error is ApiException ? error.message : '$error')),
+        );
+      }
     } finally {
       service.close();
     }
@@ -559,7 +630,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             children: [
               _statusChip(
                 text: 'Order: ${_orderStatusLabel(status)}',
-                color: status == 'cancelled' ? AppColors.error : AppColors.accent,
+                color:
+                    status == 'cancelled' ? AppColors.error : AppColors.accent,
               ),
               _statusChip(
                 text: 'Payment: $paymentStatus',
@@ -569,6 +641,24 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               ),
             ],
           ),
+          if (orderId != null) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              TextButton.icon(
+                onPressed: () => _showOrderDetails(int.parse(orderId)),
+                icon: const Icon(Icons.info_outline, size: 18),
+                label: const Text('Details'),
+              ),
+              if (status == 'sent')
+                FilledButton.tonalIcon(
+                  onPressed: _updatingOrderIds.contains(int.parse(orderId))
+                      ? null
+                      : () => _confirmReceipt(int.parse(orderId)),
+                  icon: const Icon(Icons.check_circle_outline, size: 18),
+                  label: const Text('Confirm receipt'),
+                ),
+            ]),
+          ],
         ],
       ),
     );

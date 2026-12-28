@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/ network/api_client.dart';
@@ -28,6 +29,9 @@ class _AdminHomePageState extends State<AdminHomePage> {
   LibraryCatalogRepository? _catalogRepository;
   bool _isSavingBook = false;
   bool _isSavingCategory = false;
+  Timer? _searchDebounce;
+  List<Book>? _serverSearchResults;
+  int _searchRequestId = 0;
 
   List<String> get categories => LibraryCatalogStore.instance.categories;
   List<Book> get books => LibraryCatalogStore.instance.books;
@@ -61,6 +65,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     _titleController.dispose();
     _authorController.dispose();
@@ -84,6 +89,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
 
   List<Book> get filteredBooks {
     final query = searchQuery.trim().toLowerCase();
+    if (_serverSearchResults != null) return _serverSearchResults!;
     if (query.isEmpty) return books;
     return books
         .where((book) =>
@@ -91,6 +97,60 @@ class _AdminHomePageState extends State<AdminHomePage> {
             book.category.toLowerCase().contains(query) ||
             book.author.toLowerCase().contains(query))
         .toList();
+  }
+
+  Future<void> _deleteBook(Book book) async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Delete book?'),
+            content: Text('Delete "${book.title}" from the library?'),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Delete')),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+    try {
+      await _catalogRepository!.deleteBook(book.id);
+      if (!mounted) return;
+      if (editingId == book.id) setState(_resetForm);
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Book deleted from the library.')));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(error is ApiException
+                ? error.message
+                : 'Could not delete book: $error')));
+      }
+    }
+  }
+
+  void _scheduleServerSearch() {
+    _searchDebounce?.cancel();
+    final repository = _catalogRepository;
+    if (repository == null) return;
+    final requestId = ++_searchRequestId;
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () async {
+      try {
+        final results = await repository.searchBooks(search: searchQuery);
+        if (!mounted || requestId != _searchRequestId) return;
+        setState(() => _serverSearchResults = results);
+      } catch (error) {
+        if (!mounted || requestId != _searchRequestId) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              error is ApiException ? error.message : 'Search failed: $error'),
+        ));
+      }
+    });
   }
 
   void _resetForm() {
@@ -271,9 +331,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
       selectedIndex: 0,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final contentWidth = constraints.maxWidth < 1250
-              ? 1250.0
-              : constraints.maxWidth;
+          final contentWidth =
+              constraints.maxWidth < 1250 ? 1250.0 : constraints.maxWidth;
           return Scrollbar(
             controller: _pageHorizontalController,
             thumbVisibility: true,
@@ -284,8 +343,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
               child: SizedBox(
                 width: contentWidth,
                 child: SingleChildScrollView(
-                  padding:
-                      EdgeInsets.all(constraints.maxWidth < 700 ? 18 : 30),
+                  padding: EdgeInsets.all(constraints.maxWidth < 700 ? 18 : 30),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -318,7 +376,10 @@ class _AdminHomePageState extends State<AdminHomePage> {
         Expanded(
             child: TextField(
                 controller: _searchController,
-                onChanged: (value) => setState(() => searchQuery = value),
+                onChanged: (value) {
+                  setState(() => searchQuery = value);
+                  _scheduleServerSearch();
+                },
                 decoration: InputDecoration(
                     hintText: 'Search by book title or category...',
                     prefixIcon: const Icon(Icons.search),
@@ -382,32 +443,40 @@ class _AdminHomePageState extends State<AdminHomePage> {
           child: SingleChildScrollView(
               controller: _tableHorizontalController,
               scrollDirection: Axis.horizontal,
-          child: DataTable(
-            headingTextStyle: const TextStyle(
-                fontWeight: FontWeight.bold, color: AppColors.primary),
-            columns: const [
-              DataColumn(label: Text('Book Title')),
-              DataColumn(label: Text('Author')),
-              DataColumn(label: Text('Category')),
-              DataColumn(label: Text('Available Qty')),
-              DataColumn(label: Text('Price')),
-              DataColumn(label: Text('Actions'))
-            ],
-            rows: filteredBooks
-                .map((book) => DataRow(cells: [
-                      DataCell(Text(book.title)),
-                      DataCell(Text(book.author)),
-                      DataCell(Text(book.category)),
-                      DataCell(Text(book.quantity.toString())),
-                      DataCell(Text('\$${book.price.toStringAsFixed(2)}')),
-                      DataCell(IconButton(
-                          onPressed: () => _editBook(book),
-                          icon: const Icon(Icons.edit_outlined,
-                              color: AppColors.primary),
-                          tooltip: 'Edit book'))
-                    ]))
-                .toList(),
-          ))),
+              child: DataTable(
+                headingTextStyle: const TextStyle(
+                    fontWeight: FontWeight.bold, color: AppColors.primary),
+                columns: const [
+                  DataColumn(label: Text('Book Title')),
+                  DataColumn(label: Text('Author')),
+                  DataColumn(label: Text('Category')),
+                  DataColumn(label: Text('Available Qty')),
+                  DataColumn(label: Text('Price')),
+                  DataColumn(label: Text('Actions'))
+                ],
+                rows: filteredBooks
+                    .map((book) => DataRow(cells: [
+                          DataCell(Text(book.title)),
+                          DataCell(Text(book.author)),
+                          DataCell(Text(book.category)),
+                          DataCell(Text(book.quantity.toString())),
+                          DataCell(Text('\$${book.price.toStringAsFixed(2)}')),
+                          DataCell(
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconButton(
+                                onPressed: () => _editBook(book),
+                                icon: const Icon(Icons.edit_outlined,
+                                    color: AppColors.primary),
+                                tooltip: 'Edit book'),
+                            IconButton(
+                                onPressed: () => _deleteBook(book),
+                                icon: const Icon(Icons.delete_outline,
+                                    color: AppColors.error),
+                                tooltip: 'Delete book'),
+                          ]))
+                        ]))
+                    .toList(),
+              ))),
     );
   }
 

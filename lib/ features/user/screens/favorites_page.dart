@@ -4,8 +4,42 @@ import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
 import '../../../shared/services/book_service.dart';
 
-class FavoritesPage extends StatelessWidget {
+class FavoritesPage extends StatefulWidget {
   const FavoritesPage({super.key});
+
+  @override
+  State<FavoritesPage> createState() => _FavoritesPageState();
+}
+
+class _FavoritesPageState extends State<FavoritesPage> {
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final api = FavoriteApiService.fromConfiguration();
+    if (api == null) {
+      setState(() {
+        _loading = false;
+        _error = 'API address is not configured.';
+      });
+      return;
+    }
+    try {
+      FavoriteService.instance.replaceFavorites(await api.fetchFavorites());
+      if (mounted) setState(() => _error = null);
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+    } finally {
+      api.close();
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +71,22 @@ class FavoritesPage extends StatelessWidget {
       body: ValueListenableBuilder<List<Book>>(
         valueListenable: FavoriteService.instance.favoritesNotifier,
         builder: (context, favorites, _) {
+          if (_loading) return const Center(child: CircularProgressIndicator());
+          if (_error != null && favorites.isEmpty) {
+            return Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(_error!, textAlign: TextAlign.center)),
+              TextButton.icon(
+                  onPressed: () {
+                    setState(() => _loading = true);
+                    _loadFavorites();
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Try again')),
+            ]));
+          }
           if (favorites.isEmpty) {
             return Center(
               child: Padding(
@@ -238,8 +288,22 @@ class _FavoriteBookCard extends StatelessWidget {
               ),
               IconButton(
                 icon: const Icon(Icons.favorite, color: AppColors.error),
-                onPressed: () {
-                  FavoriteService.instance.removeFavorite(book.id);
+                onPressed: () async {
+                  final api = FavoriteApiService.fromConfiguration();
+                  if (api == null) return;
+                  try {
+                    await api.removeFavorite(book.id);
+                    FavoriteService.instance.removeFavorite(book.id);
+                  } catch (error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content: Text('Could not remove favorite: $error')),
+                      );
+                    }
+                  } finally {
+                    api.close();
+                  }
                 },
               ),
             ],

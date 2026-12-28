@@ -3,7 +3,6 @@ import ' core/theme/app_theme.dart';
 import ' core/routing/app_router.dart';
 import ' core/storage/token_storage.dart';
 import ' features/authentication/login&register/screens/session_gate.dart';
-
 void main() {
   runApp(const MyApp());
 }

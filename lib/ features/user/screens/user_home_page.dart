@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../ core/constants/app_colors.dart';
@@ -28,6 +29,10 @@ class _UserHomePageState extends State<UserHomePage>
   final FocusNode _searchFocusNode = FocusNode();
   LibraryCatalogRepository? _catalogRepository;
   bool _isRefreshingCatalog = false;
+  Timer? _searchDebounce;
+  List<Book>? _serverSearchResults;
+  int _searchRequestId = 0;
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -60,6 +65,34 @@ class _UserHomePageState extends State<UserHomePage>
     }
   }
 
+  void _scheduleServerSearch() {
+    _searchDebounce?.cancel();
+    final repository = _catalogRepository;
+    if (repository == null) return;
+    final requestId = ++_searchRequestId;
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () async {
+      if (!mounted) return;
+      setState(() => _isSearching = true);
+      try {
+        final result = await repository.searchBooks(
+          search: searchQuery,
+          category: selected,
+        );
+        if (!mounted || requestId != _searchRequestId) return;
+        setState(() {
+          _serverSearchResults = result;
+          _isSearching = false;
+        });
+      } catch (_) {
+        if (!mounted || requestId != _searchRequestId) return;
+        setState(() => _isSearching = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Search failed. Please try again.')),
+        );
+      }
+    });
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) _loadCatalog();
@@ -77,6 +110,7 @@ class _UserHomePageState extends State<UserHomePage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _searchDebounce?.cancel();
     LibraryCatalogStore.instance.booksNotifier
         .removeListener(_onCatalogChanged);
     LibraryCatalogStore.instance.categoriesNotifier
@@ -110,7 +144,8 @@ class _UserHomePageState extends State<UserHomePage>
   Widget build(BuildContext context) {
     final query = searchQuery.trim().toLowerCase();
 
-    final filtered = books.map((book) {
+    final sourceBooks = _serverSearchResults ?? books;
+    final filtered = sourceBooks.map((book) {
       final available = InventoryService.instance.availableQuantity(book);
       return Book(
         id: book.id,
@@ -124,8 +159,11 @@ class _UserHomePageState extends State<UserHomePage>
         imageUrl: book.imageUrl,
       );
     }).where((b) {
-      final matchesCategory = selected == 'All' || b.category == selected;
-      final matchesSearch = query.isEmpty ||
+      final matchesCategory = _serverSearchResults != null ||
+          selected == 'All' ||
+          b.category == selected;
+      final matchesSearch = _serverSearchResults != null ||
+          query.isEmpty ||
           b.title.toLowerCase().contains(query) ||
           b.category.toLowerCase().contains(query) ||
           b.author.toLowerCase().contains(query);
@@ -182,11 +220,23 @@ class _UserHomePageState extends State<UserHomePage>
               child: TextField(
                 controller: _searchController,
                 focusNode: _searchFocusNode,
-                onChanged: (value) => setState(() => searchQuery = value),
+                onChanged: (value) {
+                  setState(() => searchQuery = value);
+                  _scheduleServerSearch();
+                },
                 decoration: InputDecoration(
                   hintText: 'Search books, authors or categories...',
                   hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
-                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                  prefixIcon: _isSearching
+                      ? const Padding(
+                          padding: EdgeInsets.all(14),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : const Icon(Icons.search, color: Colors.grey),
                   suffixIcon: searchQuery.isNotEmpty
                       ? IconButton(
                           icon: const Icon(Icons.close,
@@ -194,6 +244,7 @@ class _UserHomePageState extends State<UserHomePage>
                           onPressed: () {
                             _searchController.clear();
                             setState(() => searchQuery = '');
+                            _scheduleServerSearch();
                           },
                         )
                       : null,
@@ -222,7 +273,10 @@ class _UserHomePageState extends State<UserHomePage>
                     padding:
                         const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                     child: GestureDetector(
-                      onTap: () => setState(() => selected = c),
+                      onTap: () {
+                        setState(() => selected = c);
+                        _scheduleServerSearch();
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         alignment: Alignment.center,

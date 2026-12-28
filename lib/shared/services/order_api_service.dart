@@ -50,26 +50,63 @@ class OrderApiService {
     return BorrowOrder.fromJson(Map<String, dynamic>.from(data));
   }
 
-  Future<List<BorrowOrder>> fetchMyOrders() async {
+  Future<List<BorrowOrder>> fetchMyOrders({int limit = 100}) async {
+    final path = _endpoints.path(ApiEndpoints.orders);
+    final firstPage = await _apiClient.get(
+      path,
+      query: {'page': '1', 'limit': '$limit'},
+      authenticated: true,
+    );
+    final orders = _ordersFrom(firstPage);
+    final pages = _pageCountFrom(firstPage);
+    for (var page = 2; page <= pages; page++) {
+      final payload = await _apiClient.get(
+        path,
+        query: {'page': '$page', 'limit': '$limit'},
+        authenticated: true,
+      );
+      orders.addAll(_ordersFrom(payload));
+    }
+    return orders;
+  }
+
+  Future<BorrowOrder> fetchOrder(int orderId) async {
     final payload = await _apiClient.get(
-      _endpoints.path(ApiEndpoints.orders),
+      _endpoints
+          .path(ApiEndpoints.orderDetails, parameters: {'id': '$orderId'}),
       authenticated: true,
     );
     final data = _dataFrom(payload);
-    if (data is! List) {
-      throw const ApiException('The server returned an invalid orders list.');
+    if (data is! Map) {
+      throw const ApiException('The server returned an invalid order.');
     }
-    return data
-        .whereType<Map>()
-        .map((order) => BorrowOrder.fromJson(Map<String, dynamic>.from(order)))
-        .toList();
+    return BorrowOrder.fromJson(Map<String, dynamic>.from(data));
   }
 
-  Future<List<BorrowOrder>> fetchAdminOrders() async {
+  Future<void> updateBorrowerOrderStatus({
+    required int orderId,
+    required String status,
+  }) async {
+    final payload = await _apiClient.patch(
+      _endpoints.path(ApiEndpoints.borrowerOrderStatus,
+          parameters: {'id': '$orderId'}),
+      body: {'status': status},
+      authenticated: true,
+    );
+    final data = _dataFrom(payload);
+    if (data is! Map || data['status']?.toString() != status) {
+      throw const ApiException(
+          'The server did not confirm the order status change.');
+    }
+  }
+
+  Future<List<BorrowOrder>> fetchAdminOrders({String? status}) async {
     final path = _endpoints.path(ApiEndpoints.adminOrders);
+    final firstQuery = <String, String>{'page': '1', 'limit': '100'};
+    if (status != null && status != 'All') firstQuery['status'] = status;
     final firstPage = await _apiClient.get(
       path,
-      query: const {'page': '1', 'limit': '100'},
+      query: firstQuery,
       authenticated: true,
     );
     final orders = _ordersFrom(firstPage);
@@ -78,7 +115,11 @@ class OrderApiService {
     for (var page = 2; page <= pages; page++) {
       final payload = await _apiClient.get(
         path,
-        query: {'page': '$page', 'limit': '100'},
+        query: {
+          'page': '$page',
+          'limit': '100',
+          if (status != null && status != 'All') 'status': status,
+        },
         authenticated: true,
       );
       orders.addAll(_ordersFrom(payload));

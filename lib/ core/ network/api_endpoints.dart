@@ -9,9 +9,15 @@ class ApiEndpoints {
   static const logout = 'logout';
   static const currentUser = 'currentUser';
   static const books = 'books';
+  static const bookDetails = 'bookDetails';
+  static const deleteBook = 'deleteBook';
   static const categories = 'categories';
   static const createCategory = 'createCategory';
+  static const favorites = 'favorites';
+  static const favorite = 'favorite';
   static const orders = 'orders';
+  static const orderDetails = 'orderDetails';
+  static const borrowerOrderStatus = 'borrowerOrderStatus';
   static const createOrder = 'createOrder';
   static const adminOrders = 'adminOrders';
   static const updateOrder = 'updateOrder';

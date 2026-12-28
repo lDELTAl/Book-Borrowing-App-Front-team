@@ -49,6 +49,20 @@ class LibraryCatalogRepository {
     await Future.wait<void>([_refreshBooks(), refreshCategories()]);
   }
 
+  Future<List<Book>> searchBooks({String? search, String? category}) =>
+      _books.fetchBooks(
+        authenticated: true,
+        search: search,
+        category: category,
+      );
+
+  Future<Book> fetchBook(int id) => _books.fetchBook(id);
+
+  Future<void> deleteBook(int id) async {
+    await _books.deleteBook(id);
+    _catalog.removeBook(id);
+  }
+
   Future<void> _refreshBooks() async {
     _catalog.setLoading();
     try {

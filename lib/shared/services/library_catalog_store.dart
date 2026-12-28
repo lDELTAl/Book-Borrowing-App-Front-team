@@ -92,4 +92,11 @@ class LibraryCatalogStore {
     booksNotifier.value = List<Book>.unmodifiable(updated);
     stateNotifier.value = CatalogLoadState.loaded;
   }
+
+  void removeBook(int id) {
+    booksNotifier.value = List<Book>.unmodifiable(
+      books.where((book) => book.id != id),
+    );
+    stateNotifier.value = CatalogLoadState.loaded;
+  }
 }
