@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import '../models/user.dart';
 
-/// In-memory profile for the account authenticated in the current app session.
 class AuthSessionStore {
   AuthSessionStore._();
 

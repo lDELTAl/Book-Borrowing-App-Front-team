@@ -24,7 +24,6 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   AuthService? _authService;
   bool _isSubmitting = false;
   String? _errorMessage;
-
   bool isPasswordVisible = false;
 
   @override

@@ -19,9 +19,6 @@ class ApiException implements Exception {
   @override
   String toString() => 'ApiException($statusCode): $message';
 }
-
-/// Generic JSON HTTP client. Supply the server URL and routes when the Laravel
-/// API contract is known; endpoint paths are resolved relative to [baseUri].
 class ApiClient {
   ApiClient({
     required this.baseUri,

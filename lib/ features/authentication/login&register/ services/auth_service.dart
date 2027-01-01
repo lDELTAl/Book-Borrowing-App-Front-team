@@ -45,7 +45,7 @@ class AuthService {
   final ApiEndpoints _endpoints;
   final TokenStorage _tokenStorage;
 
-  /// Authenticates the selected account type using the Laravel auth contract.
+
   Future<AuthSession> login({
     required String identifier,
     required String password,
@@ -68,7 +68,6 @@ class AuthService {
         AuthAccountType.administrator == accountType ? 'admin' : 'reader');
   }
 
-  /// Creates a borrower account using Laravel's registration contract.
   Future<AuthSession> register({
     required String name,
     required String identifier,

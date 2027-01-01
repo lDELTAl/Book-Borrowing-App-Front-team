@@ -83,7 +83,7 @@ class _SessionGateState extends State<SessionGate> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Could not restore your session. Check your connection and retry.';
+          _error = 'Could not restore your session. Check your connection and retry :)';
         });
       }
     } finally {
