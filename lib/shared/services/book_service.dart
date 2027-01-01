@@ -73,7 +73,7 @@ class BookApiService {
     final response = await apiClient.patch(
       endpoints.path(ApiEndpoints.updateBook,
           parameters: {'id': book.id.toString()}),
-      body: book.toJson(),
+      body: {...book.toJson(), 'image_url': book.imageUrl},
       authenticated: true,
     );
     return Book.fromJson(_asMap(response));
