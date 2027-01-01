@@ -138,7 +138,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
     final repository = _catalogRepository;
     if (repository == null) return;
     final requestId = ++_searchRequestId;
-    _searchDebounce = Timer(const Duration(milliseconds: 350), () async {
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () async {
       try {
         final results = await repository.searchBooks(search: searchQuery);
         if (!mounted || requestId != _searchRequestId) return;

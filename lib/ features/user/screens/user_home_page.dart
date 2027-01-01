@@ -70,7 +70,7 @@ class _UserHomePageState extends State<UserHomePage>
     final repository = _catalogRepository;
     if (repository == null) return;
     final requestId = ++_searchRequestId;
-    _searchDebounce = Timer(const Duration(milliseconds: 350), () async {
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () async {
       if (!mounted) return;
       setState(() => _isSearching = true);
       try {
