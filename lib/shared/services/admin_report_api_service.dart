@@ -29,6 +29,7 @@ class AdminReportApiService {
     );
   }
 
+  /// يجلب ملخص التقرير للفترة المحددة ويتحقق من شكل البيانات قبل عرضها.
   Future<AdminReportSummary> fetchSummary({
     required DateTime from,
     required DateTime to,

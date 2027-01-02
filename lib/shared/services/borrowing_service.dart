@@ -8,6 +8,7 @@ class BorrowingService {
   final ApiClient apiClient;
   final ApiEndpoints endpoints;
 
+  /// يجلب طلبات المستخدم الحالي ويحوّل سجلات الخادم إلى نماذج طلبات.
   Future<List<BorrowOrder>> fetchMyOrders() async {
     final response = await apiClient.get(
       endpoints.path(ApiEndpoints.orders),

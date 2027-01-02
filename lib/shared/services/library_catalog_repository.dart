@@ -7,7 +7,7 @@ import 'book_service.dart';
 import 'category_service.dart';
 import 'library_catalog_store.dart';
 
-/// Coordinates the catalogue APIs and the in-memory view state.
+/// ينسّق طلبات الكتب والفئات ويحدّث الحالة التي تقرؤها شاشات الفهرس.
 class LibraryCatalogRepository {
   LibraryCatalogRepository._({
     required ApiClient apiClient,
@@ -45,6 +45,7 @@ class LibraryCatalogRepository {
   final BookApiService _books;
   final CategoryService _categories;
 
+  /// يحدّث الكتب والفئات بالتوازي، مع حفظ حالة كل قائمة على حدة.
   Future<void> refresh() async {
     await Future.wait<void>([_refreshBooks(), refreshCategories()]);
   }

@@ -7,6 +7,7 @@ import ' core/theme/app_theme.dart';
 import ' features/authentication/login&register/screens/session_gate.dart';
 import 'shared/services/app_locale_controller.dart';
 
+/// يهيئ التخزين ويحمّل اللغة المحفوظة قبل رسم أول شاشة.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final tokenStorage = TokenStorage();

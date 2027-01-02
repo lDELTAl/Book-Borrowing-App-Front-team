@@ -167,7 +167,8 @@ class _PaymentPageState extends State<PaymentPage> {
                     const TextInputType.numberWithOptions(decimal: true),
                 validator: _validateAmount,
                 decoration: InputDecoration(
-                  hintText: AppStrings.translateCurrent('Enter exactly $_formattedTotal'),
+                  hintText: AppStrings.translateCurrent(
+                      'Enter exactly $_formattedTotal'),
                   prefixText: '\$ ',
                   filled: true,
                   fillColor: AppColors.surface,
@@ -197,7 +198,8 @@ class _PaymentPageState extends State<PaymentPage> {
                 keyboardType: TextInputType.text,
                 validator: _validateTransferCode,
                 decoration: InputDecoration(
-                  hintText: AppStrings.translateCurrent('Enter the transfer code'),
+                  hintText:
+                      AppStrings.translateCurrent('Enter the transfer code'),
                   prefixIcon: const Icon(Icons.confirmation_number_outlined),
                   filled: true,
                   fillColor: AppColors.surface,

@@ -82,18 +82,30 @@ class _UserLoginPageState extends State<UserLoginPage> {
 
       if (!mounted) return;
       if (session.user.role != 'reader') {
-        setState(() => _errorMessage = AppStrings.translateCurrent('This account is not a reader account.'));
+        setState(() => _errorMessage = AppStrings.translateCurrent(
+            'This account is not a reader account.'));
         return;
       }
       AuthSessionStore.instance.setUser(session.user);
       AppRouter.replaceAndClear(context, AppRouter.userHome);
     } on ApiException catch (error) {
-      if (mounted) setState(() => _errorMessage = error.message);
+      if (mounted) {
+        setState(
+          () => _errorMessage = AppStrings.translateAuthError(
+            error.message,
+            statusCode: error.statusCode,
+          ),
+        );
+      }
     } on FormatException catch (error) {
-      if (mounted) setState(() => _errorMessage = error.message);
+      if (mounted) {
+        setState(
+            () => _errorMessage = AppStrings.translateAuthError(error.message));
+      }
     } catch (_) {
       if (mounted) {
-        setState(() => _errorMessage = AppStrings.translateCurrent('Login failed. Please try again.'));
+        setState(() => _errorMessage =
+            AppStrings.translateCurrent('Login failed. Please try again.'));
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -183,7 +195,8 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   controller: phoneOrEmailController,
                   keyboardType: TextInputType.text,
                   decoration: InputDecoration(
-                    labelText: AppStrings.translateCurrent('Phone Number or Email'),
+                    labelText:
+                        AppStrings.translateCurrent('Phone Number or Email'),
                     floatingLabelBehavior: FloatingLabelBehavior.auto,
                     prefixIcon: const Icon(Icons.person),
                     filled: true,
@@ -194,18 +207,21 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return AppStrings.translateCurrent('Please enter your phone number or email');
+                      return AppStrings.translateCurrent(
+                          'Please enter your phone number or email');
                     }
 
                     String input = value.trim();
 
                     if (input.contains('@')) {
                       if (!RegExp(r'^[^@\s]+@gmail\.com$').hasMatch(input)) {
-                        return AppStrings.translateCurrent('Email must end with @gmail.com');
+                        return AppStrings.translateCurrent(
+                            'Email must end with @gmail.com');
                       }
                     } else {
                       if (!RegExp(r'^09[0-9]{8}$').hasMatch(input)) {
-                        return AppStrings.translateCurrent('Phone number must start with 09 and contain 10 digits');
+                        return AppStrings.translateCurrent(
+                            'Phone number must start with 09 and contain 10 digits');
                       }
                     }
 
@@ -243,11 +259,13 @@ class _UserLoginPageState extends State<UserLoginPage> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return AppStrings.translateCurrent('Please enter your password');
+                      return AppStrings.translateCurrent(
+                          'Please enter your password');
                     }
 
                     if (value.length < 8) {
-                      return AppStrings.translateCurrent('Password must be at least 8 characters');
+                      return AppStrings.translateCurrent(
+                          'Password must be at least 8 characters');
                     }
 
                     return null;

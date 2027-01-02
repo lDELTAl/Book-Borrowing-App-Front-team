@@ -15,6 +15,7 @@ class OrderItem {
   final double? unitPrice;
   final double? subtotal;
 
+  /// يحوّل بيانات عنصر الطلب من الخادم إلى نموذج موحد للواجهة.
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     final rawBook = json['book'];
     final book = rawBook is Map ? Map<String, dynamic>.from(rawBook) : null;
@@ -31,14 +32,14 @@ class OrderItem {
     );
   }
 
-  /// JSON fields accepted for a new order item by Laravel.
+  /// يبني الحقول التي تقبلها Laravel لعنصر الطلب عند الإرسال.
   Map<String, dynamic> toRequestJson() => {
         'book_id': bookId,
         'quantity': quantity,
         if (returnDate != null) 'return_date': _formatDate(returnDate!),
       };
 
-  /// JSON shape used to render a previously submitted order in the UI.
+  /// يضيف تفاصيل العرض المحلية إلى حقول عنصر الطلب.
   Map<String, dynamic> toJson() => {
         ...toRequestJson(),
         if (bookTitle != null) 'book_title': bookTitle,

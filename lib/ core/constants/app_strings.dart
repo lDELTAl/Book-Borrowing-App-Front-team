@@ -257,6 +257,29 @@ class AppStrings {
     'Please enter your password.': 'أدخل كلمة المرور.',
     'Incorrect phone number/email or password.':
         'رقم الهاتف أو البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+    'Invalid credentials.': 'بيانات الدخول غير صحيحة.',
+    'The provided credentials are incorrect.':
+        'بيانات الدخول التي أدخلتها غير صحيحة.',
+    'These credentials do not match our records.':
+        'بيانات الدخول غير مطابقة لسجلاتنا.',
+    'Unauthenticated.':
+        'تعذّر التحقق من بيانات الدخول. تحقق من رقم الهاتف أو البريد الإلكتروني وكلمة المرور.',
+    'Invalid password.': 'كلمة المرور غير صحيحة.',
+    'Incorrect password.': 'كلمة المرور غير صحيحة.',
+    'User not found.':
+        'لم يتم العثور على الحساب. تحقق من رقم الهاتف أو البريد الإلكتروني.',
+    'Account not found.':
+        'لم يتم العثور على الحساب. تحقق من رقم الهاتف أو البريد الإلكتروني.',
+    'Too many login attempts. Please try again later.':
+        'محاولات تسجيل الدخول كثيرة جداً. حاول مرة أخرى لاحقاً.',
+    'The request timed out. Please try again.':
+        'انتهت مهلة الاتصال. حاول مرة أخرى.',
+    'Authentication token is missing.':
+        'رمز المصادقة غير موجود. سجّل الدخول مجدداً.',
+    'The server returned invalid JSON:': 'أعاد الخادم بيانات غير صالحة:',
+    'The server returned status code': 'أعاد الخادم رمز الحالة',
+    'Could not connect to the server:': 'تعذّر الاتصال بالخادم:',
+    'The request failed:': 'فشل تنفيذ الطلب:',
     'Unable to connect to the server. Please try again.':
         'تعذّر الاتصال بالخادم. حاول مرة أخرى.',
     'Something went wrong. Please try again.': 'حدث خطأ ما. حاول مرة أخرى.',
@@ -305,13 +328,14 @@ class AppStrings {
         'يتغير التطبيق فوراً عند اختيار اللغة، ويُحفظ اختيارك على هذا الجهاز.',
   };
 
+  /// يترجم النص المعروف أو صيغته الديناميكية بحسب اللغة المطلوبة.
   static String? translate(String? source, String languageCode) {
     if (source == null || languageCode != 'ar') return source;
     final exact = _arabic[source];
     if (exact != null) return exact;
 
     final dynamicTranslation = _translateDynamic(source);
-    return dynamicTranslation ?? source;
+    return dynamicTranslation ?? _translateUnknownError(source) ?? source;
   }
 
   static void setCurrentLanguage(String languageCode) {
@@ -320,6 +344,105 @@ class AppStrings {
 
   static String translateCurrent(String source) =>
       translate(source, _currentLanguageCode) ?? source;
+
+  /// يضيف رسالة عربية حول الخطأ غير المعروف مع إبقاء نصه للتشخيص.
+  static String? _translateUnknownError(String source) {
+    final normalized = source.toLowerCase();
+    if (normalized == 'the given data was invalid.' ||
+        normalized == 'validation failed.') {
+      return 'البيانات المدخلة غير صحيحة. تحقق من الحقول وحاول مرة أخرى.';
+    }
+
+    final requiredField =
+        RegExp(r'^The (.+) field is required\.?$', caseSensitive: false)
+            .firstMatch(source);
+    if (requiredField != null) {
+      return 'الحقل ${requiredField.group(1)} مطلوب.';
+    }
+
+    final invalidValue =
+        RegExp(r'^The selected (.+) is invalid\.?$', caseSensitive: false)
+            .firstMatch(source);
+    if (invalidValue != null) {
+      return 'القيمة المحددة لـ ${invalidValue.group(1)} غير صالحة.';
+    }
+
+    const errorIndicators = [
+      'error',
+      'failed',
+      'failure',
+      'unable to',
+      'could not',
+      'not found',
+      'invalid',
+      'denied',
+      'required',
+      'must be',
+      'please try',
+    ];
+    if (errorIndicators.any(normalized.contains)) {
+      return 'تعذّر إتمام العملية. تفاصيل الخطأ: $source';
+    }
+    return null;
+  }
+
+  /// يطابق أخطاء المصادقة الشائعة وأكواد HTTP برسائل مفهومة للمستخدم.
+  static String translateAuthError(
+    String? source, {
+    int? statusCode,
+  }) {
+    final message = source?.trim() ?? '';
+    if (_currentLanguageCode != 'ar') {
+      return message.isEmpty ? 'Login failed. Please try again.' : message;
+    }
+
+    if (message.isNotEmpty) {
+      final exactOrDynamic = _translateDynamic(message);
+      final exact = _arabic[message];
+      if (exact != null) return exact;
+      if (exactOrDynamic != null) return exactOrDynamic;
+
+      final normalized = message.toLowerCase();
+      if (normalized.contains('invalid credential') ||
+          normalized.contains('incorrect password') ||
+          normalized.contains('password is incorrect') ||
+          normalized.contains('wrong password') ||
+          normalized.contains('email or password') ||
+          normalized.contains('phone or password')) {
+        return 'رقم الهاتف أو البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+      }
+      if (normalized.contains('user not found') ||
+          normalized.contains('account not found') ||
+          normalized.contains('no user found')) {
+        return 'لم يتم العثور على الحساب. تحقق من رقم الهاتف أو البريد الإلكتروني.';
+      }
+      if (normalized.contains('too many') ||
+          normalized.contains('rate limit')) {
+        return 'محاولات تسجيل الدخول كثيرة جداً. حاول مرة أخرى لاحقاً.';
+      }
+      if (normalized.contains('network') ||
+          normalized.contains('connection') ||
+          normalized.contains('socket')) {
+        return 'تعذّر الاتصال بالخادم. تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+      }
+
+      if (statusCode == 401 || statusCode == 403) {
+        return 'بيانات الدخول غير صحيحة أو لا تملك صلاحية الدخول.';
+      }
+      if (statusCode == 422) {
+        return 'تعذّر تسجيل الدخول. تحقق من رقم الهاتف أو البريد الإلكتروني وكلمة المرور.';
+      }
+      return 'تعذّر تسجيل الدخول: $message';
+    }
+
+    if (statusCode == 401 || statusCode == 403) {
+      return 'بيانات الدخول غير صحيحة أو لا تملك صلاحية الدخول.';
+    }
+    if (statusCode == 422) {
+      return 'تعذّر تسجيل الدخول. تحقق من رقم الهاتف أو البريد الإلكتروني وكلمة المرور.';
+    }
+    return 'فشل تسجيل الدخول. حاول مرة أخرى.';
+  }
 
   static String? _translateDynamic(String source) {
     const apiNotConfiguredPrefix = 'API address is not configured. Run with ';

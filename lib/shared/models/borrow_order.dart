@@ -29,6 +29,7 @@ class BorrowOrder {
   final double? totalAmount;
   final DateTime? createdAt;
 
+  /// يحوّل بيانات الطلب القادمة من الخادم إلى نموذج تستخدمه الواجهة.
   factory BorrowOrder.fromJson(Map<String, dynamic> json) {
     final rawItems = json['items'] ?? json['order_items'] ?? const [];
     final items = rawItems is List
@@ -62,7 +63,7 @@ class BorrowOrder {
     );
   }
 
-  /// Fields accepted by Laravel when creating a borrowing order.
+  /// يبني الحقول التي تقبلها Laravel عند إنشاء طلب استعارة جديد.
   Map<String, dynamic> toCreateRequest({
     required String deliveryLocation,
     required String paymentMethod,
@@ -76,7 +77,7 @@ class BorrowOrder {
           'transaction_reference': transactionReference,
       };
 
-  /// UI-friendly JSON used for the in-memory list after a successful POST.
+  /// يبني شكلاً مناسباً للعرض المحلي بعد نجاح إرسال الطلب.
   Map<String, dynamic> toJson() => {
         if (id != null) 'id': id,
         if (userId != null) 'user_id': userId,

@@ -19,6 +19,7 @@ class ApiException implements Exception {
   @override
   String toString() => 'ApiException($statusCode): $message';
 }
+
 class ApiClient {
   ApiClient({
     required this.baseUri,
@@ -99,6 +100,7 @@ class ApiClient {
     Object? body,
     bool authenticated = false,
   }) async {
+    // يوحّد تجهيز الرابط والتوثيق وإرسال الطلب وتحويل أخطاء الشبكة إلى ApiException.
     final normalizedBase = baseUri.path.endsWith('/')
         ? baseUri
         : baseUri.replace(path: '${baseUri.path}/');

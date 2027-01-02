@@ -50,6 +50,7 @@ class OrderApiService {
     return BorrowOrder.fromJson(Map<String, dynamic>.from(data));
   }
 
+  /// يجمع صفحات طلبات المستعير حتى لا تُترك بقية النتائج خلف الصفحة الأولى.
   Future<List<BorrowOrder>> fetchMyOrders({int limit = 100}) async {
     final path = _endpoints.path(ApiEndpoints.orders);
     final firstPage = await _apiClient.get(
@@ -100,6 +101,7 @@ class OrderApiService {
     }
   }
 
+  /// يجمع صفحات طلبات المدير مع تمرير مرشح الحالة نفسه لكل صفحة.
   Future<List<BorrowOrder>> fetchAdminOrders({String? status}) async {
     final path = _endpoints.path(ApiEndpoints.adminOrders);
     final firstQuery = <String, String>{'page': '1', 'limit': '100'};

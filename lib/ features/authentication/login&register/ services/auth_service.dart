@@ -45,7 +45,7 @@ class AuthService {
   final ApiEndpoints _endpoints;
   final TokenStorage _tokenStorage;
 
-
+  /// يختار مسار دخول المدير أو المستعير، ثم يحفظ الرمز بعد التحقق من الاستجابة.
   Future<AuthSession> login({
     required String identifier,
     required String password,
@@ -88,6 +88,7 @@ class AuthService {
     return _sessionFromResponse(response, 'reader');
   }
 
+  /// يتحقق من شكل جلسة الخادم ودور الحساب قبل حفظ رمز الدخول.
   Future<AuthSession> _sessionFromResponse(
     dynamic response,
     String expectedRole,
@@ -117,6 +118,7 @@ class AuthService {
     );
   }
 
+  /// يجلب هوية صاحب الرمز المحفوظ لاستخدامها في استعادة الجلسة.
   Future<User> currentUser() async {
     final response = await _apiClient.get(
       _endpoints.path(ApiEndpoints.currentUser),
@@ -132,6 +134,7 @@ class AuthService {
     return user;
   }
 
+  /// يطلب إنهاء الجلسة من الخادم ويمسح الرمز محلياً حتى عند فشل الطلب.
   Future<void> logout() async {
     try {
       await _apiClient.post(

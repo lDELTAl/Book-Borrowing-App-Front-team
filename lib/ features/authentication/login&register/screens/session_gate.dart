@@ -30,6 +30,7 @@ class _SessionGateState extends State<SessionGate> {
     _restoreSession();
   }
 
+  /// يستعيد الجلسة المحفوظة ويتحقق منها قبل توجيه المستخدم إلى صفحته.
   Future<void> _restoreSession() async {
     if (mounted) {
       setState(() {
@@ -49,7 +50,8 @@ class _SessionGateState extends State<SessionGate> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = AppStrings.translateCurrent('API address is not configured. Please try again later.');
+          _error = AppStrings.translateCurrent(
+              'API address is not configured. Please try again later.');
         });
       }
       return;
@@ -85,7 +87,8 @@ class _SessionGateState extends State<SessionGate> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = AppStrings.translateCurrent('Could not restore your session. Check your connection and retry :)');
+          _error = AppStrings.translateCurrent(
+              'Could not restore your session. Check your connection and retry :)');
         });
       }
     } finally {
@@ -93,6 +96,7 @@ class _SessionGateState extends State<SessionGate> {
     }
   }
 
+  /// يمسح بيانات المستخدم والرمز المحلي عند انتهاء صلاحية الجلسة.
   Future<void> _clearSession() async {
     AuthSessionStore.instance.clear();
     await _tokenStorage.clearToken();
@@ -123,7 +127,9 @@ class _SessionGateState extends State<SessionGate> {
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    AppText(_error ?? AppStrings.translateCurrent('Could not restore your session.')),
+                    AppText(_error ??
+                        AppStrings.translateCurrent(
+                            'Could not restore your session.')),
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: _restoreSession,

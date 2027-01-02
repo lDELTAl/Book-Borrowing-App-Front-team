@@ -13,6 +13,7 @@ class AppLocaleController extends ChangeNotifier {
   Locale get locale => Locale(_languageCode);
   String get languageCode => _languageCode;
 
+  /// يستعيد اللغة المحفوظة، ويعتمد الإنجليزية عند تعذر القراءة أو عدم صلاحيتها.
   Future<void> load() async {
     try {
       final storedCode = await _tokenStorage.readLocale();
@@ -25,6 +26,7 @@ class AppLocaleController extends ChangeNotifier {
     AppStrings.setCurrentLanguage(_languageCode);
   }
 
+  /// يحدّث لغة الواجهة فوراً ثم يحفظ اختيار المستخدم على الجهاز.
   Future<void> setLanguage(String languageCode) async {
     if (languageCode != 'ar' && languageCode != 'en') return;
     if (_languageCode == languageCode) return;
@@ -35,7 +37,7 @@ class AppLocaleController extends ChangeNotifier {
     try {
       await _tokenStorage.saveLocale(languageCode);
     } catch (_) {
-      // The active language still changes if local persistence is unavailable.
+      // يبقى التغيير مطبقاً في الجلسة الحالية حتى لو تعذر حفظه محلياً.
     }
   }
 }

@@ -86,8 +86,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
       if (!mounted) return;
       if (session.user.role != 'reader') {
-        setState(() =>
-            _errorMessage = AppStrings.translateCurrent('The API returned an unexpected account type.'));
+        setState(() => _errorMessage = AppStrings.translateCurrent(
+            'The API returned an unexpected account type.'));
         return;
       }
       AuthSessionStore.instance.setUser(session.user);
@@ -98,14 +98,15 @@ class _RegisterPageState extends State<RegisterPage> {
       if (mounted) setState(() => _errorMessage = error.message);
     } catch (_) {
       if (mounted) {
-        setState(
-            () => _errorMessage = AppStrings.translateCurrent('Account creation failed. Please try again.'));
+        setState(() => _errorMessage = AppStrings.translateCurrent(
+            'Account creation failed. Please try again.'));
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
+  /// يستخرج رسائل التحقق من تفاصيل Laravel، أو يستخدم رسالة الخطأ العامة.
   String _apiErrorMessage(ApiException error) {
     final details = error.details;
     if (details is Map) {
@@ -164,7 +165,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return AppStrings.translateCurrent('Please enter your name');
+                        return AppStrings.translateCurrent(
+                            'Please enter your name');
                       }
                       return null;
                     },
@@ -179,18 +181,21 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return AppStrings.translateCurrent('Please enter your phone number or email');
+                        return AppStrings.translateCurrent(
+                            'Please enter your phone number or email');
                       }
 
                       String input = value.trim();
 
                       if (input.contains('@')) {
                         if (!RegExp(r'^[^@\s]+@gmail\.com$').hasMatch(input)) {
-                          return AppStrings.translateCurrent('Email must end with @gmail.com');
+                          return AppStrings.translateCurrent(
+                              'Email must end with @gmail.com');
                         }
                       } else {
                         if (!RegExp(r'^09[0-9]{8}$').hasMatch(input)) {
-                          return AppStrings.translateCurrent('Phone number must start with 09 and contain 10 digits');
+                          return AppStrings.translateCurrent(
+                              'Phone number must start with 09 and contain 10 digits');
                         }
                       }
 
@@ -220,14 +225,17 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return AppStrings.translateCurrent('Please enter a password');
+                        return AppStrings.translateCurrent(
+                            'Please enter a password');
                       }
 
                       if (value.length < 8) {
-                        return AppStrings.translateCurrent('Password must be at least 8 characters');
+                        return AppStrings.translateCurrent(
+                            'Password must be at least 8 characters');
                       }
                       if (value.length > 72) {
-                        return AppStrings.translateCurrent('Password must not exceed 72 characters');
+                        return AppStrings.translateCurrent(
+                            'Password must not exceed 72 characters');
                       }
 
                       return null;
@@ -257,11 +265,13 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return AppStrings.translateCurrent('Please confirm your password');
+                        return AppStrings.translateCurrent(
+                            'Please confirm your password');
                       }
 
                       if (value != passwordController.text) {
-                        return AppStrings.translateCurrent('Passwords do not match');
+                        return AppStrings.translateCurrent(
+                            'Passwords do not match');
                       }
 
                       return null;

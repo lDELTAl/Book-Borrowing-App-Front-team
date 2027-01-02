@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../models/book.dart';
 
-/// Local in-memory inventory for the current Flutter prototype.
+/// يدير نسخة محلية من المخزون لمتابعة الكميات المحجوزة داخل التطبيق.
 class InventoryService {
   InventoryService._();
 
@@ -11,6 +11,7 @@ class InventoryService {
   final Map<int, int> _totalQuantities = {};
   final Map<int, int> _borrowedQuantities = {};
 
+  /// يسجل إجمالي كميات الكتب قبل حساب المتاح منها للاستعارة.
   void registerBooks(Iterable<Book> books) {
     for (final book in books) {
       _totalQuantities[book.id] = book.quantity;
@@ -22,7 +23,7 @@ class InventoryService {
     return total - (_borrowedQuantities[book.id] ?? 0);
   }
 
-  /// Deduct the entire cart only if every requested quantity is still available.
+  /// يحجز كل الطلب دفعة واحدة فقط إذا كانت كمية كل الكتب المطلوبة متاحة.
   bool borrowAll(Iterable<Map<String, dynamic>> orders) {
     final requested = <int, int>{};
     final booksById = <int, Book>{};

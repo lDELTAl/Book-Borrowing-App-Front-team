@@ -5,7 +5,7 @@ import '../models/book.dart';
 
 enum CatalogLoadState { idle, loading, loaded, error }
 
-/// واجهة حالة محلية فارغة للكتالوج؛ تُعبّأ لاحقاً بنتائج API عند بدء الربط.
+/// يحتفظ بحالة الكتب والفئات التي تحملها خدمات الكتالوج من الواجهة البرمجية.
 class LibraryCatalogStore {
   LibraryCatalogStore._();
 
@@ -53,6 +53,7 @@ class LibraryCatalogStore {
     stateNotifier.value = CatalogLoadState.loaded;
   }
 
+  /// يستبدل أسماء الفئات ويحدّث الربط بين كل اسم ومعرّفه القادم من الخادم.
   void replaceCategories(Iterable<model.Category> categories) {
     final records = categories.toList(growable: false);
     categoriesNotifier.value =
