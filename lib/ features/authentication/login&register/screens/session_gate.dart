@@ -4,6 +4,8 @@ import '../../../../ core/constants/app_colors.dart';
 import '../../../../ core/ network/api_client.dart';
 import '../../../../ core/routing/app_router.dart';
 import '../../../../ core/storage/token_storage.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../ core/constants/app_strings.dart';
 import '../ services/auth_service.dart';
 import '../ services/auth_session_store.dart';
 
@@ -47,7 +49,7 @@ class _SessionGateState extends State<SessionGate> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'API address is not configured. Please try again later.';
+          _error = AppStrings.translateCurrent('API address is not configured. Please try again later.');
         });
       }
       return;
@@ -83,7 +85,7 @@ class _SessionGateState extends State<SessionGate> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Could not restore your session. Check your connection and retry :)';
+          _error = AppStrings.translateCurrent('Could not restore your session. Check your connection and retry :)');
         });
       }
     } finally {
@@ -115,22 +117,22 @@ class _SessionGateState extends State<SessionGate> {
                   children: [
                     CircularProgressIndicator(),
                     SizedBox(height: 16),
-                    Text('Checking your saved session...'),
+                    AppText('Checking your saved session...'),
                   ],
                 )
               : Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_error ?? 'Could not restore your session.'),
+                    AppText(_error ?? AppStrings.translateCurrent('Could not restore your session.')),
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: _restoreSession,
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
+                      label: const AppText('Retry'),
                     ),
                     TextButton(
                       onPressed: _openLogin,
-                      child: const Text('Go to login'),
+                      child: const AppText('Go to login'),
                     ),
                   ],
                 ),

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../ core/constants/app_strings.dart';
+import '../../../shared/widgets/app_text.dart';
 import 'package:flutter/services.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/ network/api_configuration.dart';
@@ -87,7 +89,7 @@ class _UserHomePageState extends State<UserHomePage>
         if (!mounted || requestId != _searchRequestId) return;
         setState(() => _isSearching = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Search failed. Please try again.')),
+          const SnackBar(content: AppText('Search failed. Please try again.')),
         );
       }
     });
@@ -190,7 +192,7 @@ class _UserHomePageState extends State<UserHomePage>
                 size: 28,
               ),
               SizedBox(width: 10),
-              Text(
+              AppText(
                 'Library',
                 style: TextStyle(
                   color: AppColors.primary,
@@ -225,7 +227,8 @@ class _UserHomePageState extends State<UserHomePage>
                   _scheduleServerSearch();
                 },
                 decoration: InputDecoration(
-                  hintText: 'Search books, authors or categories...',
+                  hintText: AppStrings.translateCurrent(
+                      'Search books, authors or categories...'),
                   hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
                   prefixIcon: _isSearching
                       ? const Padding(
@@ -286,15 +289,25 @@ class _UserHomePageState extends State<UserHomePage>
                               : const Color(0xFFE6E6E2),
                           borderRadius: BorderRadius.circular(22),
                         ),
-                        child: Text(
-                          c,
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : const Color(0xFF2D3136),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                        child: c == 'All'
+                            ? AppText(
+                                c,
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xFF2D3136),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              )
+                            : Text(
+                                c,
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : const Color(0xFF2D3136),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
                       ),
                     ),
                   );
@@ -324,7 +337,7 @@ class _UserHomePageState extends State<UserHomePage>
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                       horizontal: 24),
-                                              child: Text(
+                                              child: AppText(
                                                 _catalog.errorNotifier.value ??
                                                     'Could not load the catalog.',
                                                 textAlign: TextAlign.center,
@@ -336,11 +349,11 @@ class _UserHomePageState extends State<UserHomePage>
                                             TextButton.icon(
                                               onPressed: _loadCatalog,
                                               icon: const Icon(Icons.refresh),
-                                              label: const Text('Try again'),
+                                              label: const AppText('Try again'),
                                             ),
                                           ],
                                         )
-                                      : Text(
+                                      : AppText(
                                           books.isEmpty
                                               ? 'No books are available yet.'
                                               : 'No matching books found',
@@ -376,31 +389,31 @@ class _UserHomePageState extends State<UserHomePage>
           selectedLabelStyle:
               const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
           unselectedLabelStyle: const TextStyle(fontSize: 12),
-          items: const [
+          items: [
             BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home),
-              label: 'Home',
+              icon: const Icon(Icons.home_outlined),
+              activeIcon: const Icon(Icons.home),
+              label: AppStrings.translateCurrent('Home'),
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.search),
-              activeIcon: Icon(Icons.search),
-              label: 'Explore',
+              icon: const Icon(Icons.search),
+              activeIcon: const Icon(Icons.search),
+              label: AppStrings.translateCurrent('Explore'),
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.shopping_bag_outlined),
-              activeIcon: Icon(Icons.shopping_bag),
-              label: 'My Orders',
+              icon: const Icon(Icons.shopping_bag_outlined),
+              activeIcon: const Icon(Icons.shopping_bag),
+              label: AppStrings.translateCurrent('My Orders'),
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'Profile',
+              icon: const Icon(Icons.person_outline),
+              activeIcon: const Icon(Icons.person),
+              label: AppStrings.translateCurrent('Profile'),
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.favorite_outline),
-              activeIcon: Icon(Icons.favorite),
-              label: 'favorites',
+              icon: const Icon(Icons.favorite_outline),
+              activeIcon: const Icon(Icons.favorite),
+              label: AppStrings.translateCurrent('Favorites'),
             ),
           ],
         ),

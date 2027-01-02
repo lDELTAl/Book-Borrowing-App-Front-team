@@ -11,6 +11,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
   # Material icons and HTTP/secure token storage for Laravel integration.
   cupertino_icons: ^1.0.6

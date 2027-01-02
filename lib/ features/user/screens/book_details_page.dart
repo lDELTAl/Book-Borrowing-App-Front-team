@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_text.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
@@ -71,7 +72,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not update favorite: $error')),
+          SnackBar(content: AppText('Could not update favorite: $error')),
         );
       }
     } finally {
@@ -283,7 +284,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                           const SizedBox(height: 22),
 
                           // Description
-                          const Text(
+                          const AppText(
                             'Description',
                             style: TextStyle(
                               fontSize: 18,
@@ -330,7 +331,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                                   ..hideCurrentSnackBar()
                                   ..showSnackBar(
                                     SnackBar(
-                                      content: Text(
+                                      content: AppText(
                                         added
                                             ? 'Borrow request added to My Orders'
                                             : 'No more copies are available',
@@ -340,7 +341,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
                                   );
                               }
                             : null,
-                        child: Text(
+                        child: AppText(
                           isAvailable
                               ? 'Add to Borrow Order'
                               : 'Currently Unavailable',
@@ -387,7 +388,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        AppText(
           label,
           style: const TextStyle(
             fontSize: 13,
@@ -395,7 +396,7 @@ class _BookDetailsPageState extends State<BookDetailsPage> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
+        AppText(
           value,
           style: TextStyle(
             fontSize: 17,

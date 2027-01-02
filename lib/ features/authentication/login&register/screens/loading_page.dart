@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
 import '../../../../ core/routing/app_router.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 class LoadingPage extends StatefulWidget {
   final bool isAdmin;
@@ -67,7 +68,7 @@ class _LoadingPageState extends State<LoadingPage> {
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            const AppText(
               'Checking your account...',
               style: TextStyle(
                 color: AppColors.primary,

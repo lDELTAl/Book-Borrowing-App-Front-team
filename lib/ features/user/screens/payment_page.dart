@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../ core/constants/app_strings.dart';
+import '../../../shared/widgets/app_text.dart';
 import '../../../ core/ network/api_client.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
@@ -45,7 +47,7 @@ class _PaymentPageState extends State<PaymentPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text(
+            content: AppText(
               'Order submitted. Payment is awaiting administrator verification.',
             ),
             duration: Duration(seconds: 2),
@@ -62,7 +64,7 @@ class _PaymentPageState extends State<PaymentPage> {
           : 'The order could not be submitted: $error';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+        ..showSnackBar(SnackBar(content: AppText(message)));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -102,7 +104,7 @@ class _PaymentPageState extends State<PaymentPage> {
           onPressed: () => AppRouter.pop(context),
           icon: const Icon(Icons.arrow_back, color: AppColors.primary),
         ),
-        title: const Text(
+        title: const AppText(
           'Payment',
           style:
               TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
@@ -127,13 +129,13 @@ class _PaymentPageState extends State<PaymentPage> {
                 ),
                 child: Column(
                   children: [
-                    const Text('Pay with Sham Cash',
+                    const AppText('Pay with Sham Cash',
                         style: TextStyle(
                             color: AppColors.primary,
                             fontSize: 21,
                             fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    const Text('Scan the QR code to make your payment',
+                    const AppText('Scan the QR code to make your payment',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: AppColors.textSecondary, fontSize: 14)),
@@ -144,7 +146,7 @@ class _PaymentPageState extends State<PaymentPage> {
                           width: 250, height: 250, fit: BoxFit.cover),
                     ),
                     const SizedBox(height: 12),
-                    const Text('Sham Cash QR',
+                    const AppText('Sham Cash QR',
                         style: TextStyle(
                             color: AppColors.secondary,
                             fontWeight: FontWeight.w600)),
@@ -152,7 +154,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 ),
               ),
               const SizedBox(height: 22),
-              const Text('Expected transfer amount',
+              const AppText('Expected transfer amount',
                   style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 18,
@@ -165,7 +167,7 @@ class _PaymentPageState extends State<PaymentPage> {
                     const TextInputType.numberWithOptions(decimal: true),
                 validator: _validateAmount,
                 decoration: InputDecoration(
-                  hintText: 'Enter exactly $_formattedTotal',
+                  hintText: AppStrings.translateCurrent('Enter exactly $_formattedTotal'),
                   prefixText: '\$ ',
                   filled: true,
                   fillColor: AppColors.surface,
@@ -178,12 +180,12 @@ class _PaymentPageState extends State<PaymentPage> {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
+              AppText(
                   'Estimated amount: $_formattedTotal. The server calculates the official order total.',
                   style: const TextStyle(
                       color: AppColors.textSecondary, fontSize: 13)),
               const SizedBox(height: 22),
-              const Text('Transfer code',
+              const AppText('Transfer code',
                   style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 18,
@@ -195,7 +197,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 keyboardType: TextInputType.text,
                 validator: _validateTransferCode,
                 decoration: InputDecoration(
-                  hintText: 'Enter the transfer code',
+                  hintText: AppStrings.translateCurrent('Enter the transfer code'),
                   prefixIcon: const Icon(Icons.confirmation_number_outlined),
                   filled: true,
                   fillColor: AppColors.surface,
@@ -226,7 +228,7 @@ class _PaymentPageState extends State<PaymentPage> {
                       : Icon(_paymentCompleted
                           ? Icons.check_circle_outline
                           : Icons.payment),
-                  label: Text(_isSubmitting
+                  label: AppText(_isSubmitting
                       ? 'Submitting order...'
                       : _paymentCompleted
                           ? 'Order submitted'

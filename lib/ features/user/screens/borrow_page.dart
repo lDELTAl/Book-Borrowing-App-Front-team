@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_text.dart';
 import '../../../shared/models/book.dart';
 
 class BookDetailsPage extends StatelessWidget {
@@ -11,7 +12,7 @@ class BookDetailsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(book.title)),
       body: const Center(
-        child: Text('Book Details'),
+        child: AppText('Book Details'),
       ),
     );
   }

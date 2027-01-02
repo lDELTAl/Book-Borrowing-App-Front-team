@@ -4,6 +4,8 @@ import '../../../../ core/ network/api_client.dart';
 import '../../../../ core/ network/api_configuration.dart';
 import '../../../../ core/routing/app_router.dart';
 import '../../../../ core/storage/token_storage.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../ core/constants/app_strings.dart';
 import '../ services/auth_service.dart';
 import '../ services/auth_session_store.dart';
 
@@ -85,7 +87,7 @@ class _RegisterPageState extends State<RegisterPage> {
       if (!mounted) return;
       if (session.user.role != 'reader') {
         setState(() =>
-            _errorMessage = 'The API returned an unexpected account type.');
+            _errorMessage = AppStrings.translateCurrent('The API returned an unexpected account type.'));
         return;
       }
       AuthSessionStore.instance.setUser(session.user);
@@ -97,7 +99,7 @@ class _RegisterPageState extends State<RegisterPage> {
     } catch (_) {
       if (mounted) {
         setState(
-            () => _errorMessage = 'Account creation failed. Please try again.');
+            () => _errorMessage = AppStrings.translateCurrent('Account creation failed. Please try again.'));
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -145,7 +147,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     color: AppColors.primary,
                   ),
                   const SizedBox(height: 25),
-                  const Text(
+                  const AppText(
                     'Create Account',
                     style: TextStyle(
                       fontSize: 30,
@@ -162,7 +164,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Please enter your name';
+                        return AppStrings.translateCurrent('Please enter your name');
                       }
                       return null;
                     },
@@ -177,18 +179,18 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Please enter your phone number or email';
+                        return AppStrings.translateCurrent('Please enter your phone number or email');
                       }
 
                       String input = value.trim();
 
                       if (input.contains('@')) {
                         if (!RegExp(r'^[^@\s]+@gmail\.com$').hasMatch(input)) {
-                          return 'Email must end with @gmail.com';
+                          return AppStrings.translateCurrent('Email must end with @gmail.com');
                         }
                       } else {
                         if (!RegExp(r'^09[0-9]{8}$').hasMatch(input)) {
-                          return 'Phone number must start with 09 and contain 10 digits';
+                          return AppStrings.translateCurrent('Phone number must start with 09 and contain 10 digits');
                         }
                       }
 
@@ -218,14 +220,14 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Please enter a password';
+                        return AppStrings.translateCurrent('Please enter a password');
                       }
 
                       if (value.length < 8) {
-                        return 'Password must be at least 8 characters';
+                        return AppStrings.translateCurrent('Password must be at least 8 characters');
                       }
                       if (value.length > 72) {
-                        return 'Password must not exceed 72 characters';
+                        return AppStrings.translateCurrent('Password must not exceed 72 characters');
                       }
 
                       return null;
@@ -255,11 +257,11 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Please confirm your password';
+                        return AppStrings.translateCurrent('Please confirm your password');
                       }
 
                       if (value != passwordController.text) {
-                        return 'Passwords do not match';
+                        return AppStrings.translateCurrent('Passwords do not match');
                       }
 
                       return null;
@@ -274,7 +276,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         color: AppColors.error.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(
+                      child: AppText(
                         _errorMessage!,
                         style: const TextStyle(color: AppColors.error),
                       ),
@@ -292,7 +294,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               height: 22,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Create Account'),
+                          : const AppText('Create Account'),
                     ),
                   ),
                 ],
@@ -306,7 +308,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   InputDecoration inputDecoration(String label, IconData icon) {
     return InputDecoration(
-      labelText: label,
+      labelText: AppStrings.translateCurrent(label),
       prefixIcon: Icon(icon),
       filled: true,
       fillColor: Colors.white,

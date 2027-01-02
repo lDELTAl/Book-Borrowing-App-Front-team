@@ -4,6 +4,8 @@ import '../../../../ core/ network/api_client.dart';
 import '../../../../ core/ network/api_configuration.dart';
 import '../../../../ core/routing/app_router.dart';
 import '../../../../ core/storage/token_storage.dart';
+import '../../../../shared/widgets/app_text.dart';
+import '../../../../ core/constants/app_strings.dart';
 import '../ services/auth_service.dart';
 import '../ services/auth_session_store.dart';
 
@@ -78,7 +80,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
       if (!mounted) return;
       if (session.user.role != 'admin') {
-        setState(() => _errorMessage = 'This account is not an administrator.');
+        setState(() => _errorMessage = AppStrings.translateCurrent('This account is not an administrator.'));
         return;
       }
       AuthSessionStore.instance.setUser(session.user);
@@ -89,7 +91,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
       if (mounted) setState(() => _errorMessage = error.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _errorMessage = 'Login failed. Please try again.');
+        setState(() => _errorMessage = AppStrings.translateCurrent('Login failed. Please try again.'));
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -124,7 +126,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
                 const SizedBox(height: 18),
 
-                const Text(
+                const AppText(
                   'Admin Login',
                   style: TextStyle(
                     fontSize: 30,
@@ -151,7 +153,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                             AppRouter.replace(context, AppRouter.userLogin);
                           },
                           child: const Center(
-                            child: Text('User'),
+                            child: AppText('User'),
                           ),
                         ),
                       ),
@@ -162,7 +164,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                             borderRadius: BorderRadius.circular(30),
                           ),
                           child: const Center(
-                            child: Text(
+                            child: AppText(
                               'Admin',
                               style: TextStyle(color: Colors.white),
                             ),
@@ -180,7 +182,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   controller: phoneOrEmailController,
                   keyboardType: TextInputType.text,
                   decoration: InputDecoration(
-                    labelText: 'Phone Number or Email',
+                    labelText: AppStrings.translateCurrent('Phone Number or Email'),
                     floatingLabelBehavior: FloatingLabelBehavior.auto,
                     prefixIcon: const Icon(Icons.person),
                     filled: true,
@@ -191,18 +193,18 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Please enter your phone number or email';
+                      return AppStrings.translateCurrent('Please enter your phone number or email');
                     }
 
                     String input = value.trim();
 
                     if (input.contains('@')) {
                       if (!RegExp(r'^[^@\s]+@gmail\.com$').hasMatch(input)) {
-                        return 'Email must end with @gmail.com';
+                        return AppStrings.translateCurrent('Email must end with @gmail.com');
                       }
                     } else {
                       if (!RegExp(r'^09[0-9]{8}$').hasMatch(input)) {
-                        return 'Phone number must start with 09 and contain 10 digits';
+                        return AppStrings.translateCurrent('Phone number must start with 09 and contain 10 digits');
                       }
                     }
 
@@ -217,7 +219,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   controller: passwordController,
                   obscureText: !isPasswordVisible,
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: AppStrings.translateCurrent('Password'),
                     floatingLabelBehavior: FloatingLabelBehavior.auto,
                     prefixIcon: const Icon(Icons.lock),
                     filled: true,
@@ -240,11 +242,11 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   ),
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please enter your password';
+                      return AppStrings.translateCurrent('Please enter your password');
                     }
 
                     if (value.length < 8) {
-                      return 'Password must be at least 8 characters';
+                      return AppStrings.translateCurrent('Password must be at least 8 characters');
                     }
 
                     return null;
@@ -261,7 +263,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                       color: AppColors.error.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(
+                    child: AppText(
                       _errorMessage!,
                       style: const TextStyle(color: AppColors.error),
                     ),
@@ -280,7 +282,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                             height: 22,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Login'),
+                        : const AppText('Login'),
                   ),
                 ),
 

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../ core/constants/app_strings.dart';
+import '../../../shared/widgets/app_text.dart';
 import '../../../ core/ network/api_client.dart';
 import '../../../ core/ network/api_configuration.dart';
 import '../../../shared/models/borrow_order.dart';
@@ -145,14 +147,15 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       await _loadSubmittedOrders();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Receipt confirmed.')),
+          const SnackBar(content: AppText('Receipt confirmed.')),
         );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(error is ApiException ? error.message : '$error')),
+              content:
+                  AppText(error is ApiException ? error.message : '$error')),
         );
       }
     } finally {
@@ -170,17 +173,17 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text('Order #${order.id} details'),
+          title: AppText('Order #${order.id} details'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Status: ${_orderStatusLabel(order.status)}'),
-              Text('Payment: ${order.paymentStatus ?? 'unpaid'}'),
+              AppText('Status: ${_orderStatusLabel(order.status)}'),
+              AppText('Payment: ${order.paymentStatus ?? 'unpaid'}'),
               if (order.deliveryLocation?.isNotEmpty == true)
-                Text('Delivery: ${order.deliveryLocation}'),
+                AppText('Delivery: ${order.deliveryLocation}'),
               const SizedBox(height: 8),
-              ...order.items.map((item) => Text(
+              ...order.items.map((item) => AppText(
                     '${item.bookTitle ?? 'Book #${item.bookId}'} × ${item.quantity}',
                   )),
             ],
@@ -188,7 +191,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Close'),
+              child: const AppText('Close'),
             ),
           ],
         ),
@@ -197,7 +200,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(error is ApiException ? error.message : '$error')),
+              content:
+                  AppText(error is ApiException ? error.message : '$error')),
         );
       }
     } finally {
@@ -246,7 +250,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             InventoryService.instance
                 .availableQuantity(order['book'] as Book)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No more copies are available')),
+        const SnackBar(content: AppText('No more copies are available')),
       );
       return;
     }
@@ -285,7 +289,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         backgroundColor: AppColors.background,
         elevation: 0,
         automaticallyImplyLeading: false,
-        title: const Text(
+        title: const AppText(
           'My Orders',
           style: TextStyle(
             color: AppColors.primary,
@@ -317,31 +321,31 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           fontSize: 12,
         ),
         unselectedLabelStyle: const TextStyle(fontSize: 12),
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            activeIcon: const Icon(Icons.home),
+            label: AppStrings.translateCurrent('Home'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.search),
-            activeIcon: Icon(Icons.search),
-            label: 'Explore',
+            icon: const Icon(Icons.search),
+            activeIcon: const Icon(Icons.search),
+            label: AppStrings.translateCurrent('Explore'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.shopping_bag_outlined),
-            activeIcon: Icon(Icons.shopping_bag),
-            label: 'My Orders',
+            icon: const Icon(Icons.shopping_bag_outlined),
+            activeIcon: const Icon(Icons.shopping_bag),
+            label: AppStrings.translateCurrent('My Orders'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Profile',
+            icon: const Icon(Icons.person_outline),
+            activeIcon: const Icon(Icons.person),
+            label: AppStrings.translateCurrent('Profile'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_outline),
-            activeIcon: Icon(Icons.favorite),
-            label: 'Favorites',
+            icon: const Icon(Icons.favorite_outline),
+            activeIcon: const Icon(Icons.favorite),
+            label: AppStrings.translateCurrent('Favorites'),
           ),
         ],
       ),
@@ -363,7 +367,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_ordersError!, textAlign: TextAlign.center),
+                AppText(_ordersError!, textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 TextButton.icon(
                   onPressed: () {
@@ -374,7 +378,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                     _loadSubmittedOrders();
                   },
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
+                  label: const AppText('Try again'),
                 ),
               ],
             ),
@@ -391,7 +395,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              const AppText(
                 'Borrowing cart',
                 style: TextStyle(
                   color: AppColors.primary,
@@ -399,7 +403,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              Text(
+              AppText(
                 '${orders.length} ${orders.length == 1 ? 'book' : 'books'}',
                 style: const TextStyle(
                   color: AppColors.textSecondary,
@@ -421,7 +425,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                 MyOrdersPage.ordersNotifier.value = [];
               },
               icon: const Icon(Icons.delete_outline, size: 18),
-              label: const Text('Clear orders'),
+              label: const AppText('Clear orders'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.error,
               ),
@@ -434,7 +438,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         ],
         if (submittedOrders.isNotEmpty) ...[
           if (orders.isNotEmpty) const SizedBox(height: 28),
-          const Text(
+          const AppText(
             'Submitted orders',
             style: TextStyle(
               color: AppColors.primary,
@@ -507,7 +511,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                 OutlinedButton.icon(
                   onPressed: () => _pickReturnDate(index),
                   icon: const Icon(Icons.calendar_month_outlined, size: 16),
-                  label: Text(returnDate ?? 'Choose return date'),
+                  label: AppText(returnDate ?? 'Choose return date'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white54),
@@ -522,7 +526,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    AppText(
                       '\$${(book.price * quantity).toStringAsFixed(2)}',
                       style: const TextStyle(
                         color: AppColors.accent,
@@ -540,7 +544,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
             onPressed: () => _removeOrder(index),
             icon: const Icon(Icons.delete_outline),
             color: Colors.white70,
-            tooltip: 'Remove book',
+            tooltip: AppStrings.translateCurrent('Remove book'),
           ),
         ],
       ),
@@ -574,7 +578,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
+              AppText(
                 orderId == null ? 'Borrowing request' : 'Order #$orderId',
                 style: const TextStyle(
                   color: AppColors.primary,
@@ -583,7 +587,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                 ),
               ),
               if (total != null)
-                Text(
+                AppText(
                   '\$${double.tryParse(total.toString())?.toStringAsFixed(2) ?? total}',
                   style: const TextStyle(
                     color: AppColors.secondary,
@@ -605,7 +609,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                       size: 18, color: AppColors.secondary),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: AppText(
                       '$title · Qty ${item['quantity'] ?? 0}'
                       '${item['return_date'] == null ? '' : ' · Return ${item['return_date']}'}',
                       style: const TextStyle(
@@ -620,7 +624,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           }),
           if (address != null && address.isNotEmpty) ...[
             const Divider(height: 20),
-            Text('Delivery: $address',
+            AppText('Delivery: $address',
                 style: const TextStyle(color: AppColors.textSecondary)),
           ],
           const SizedBox(height: 10),
@@ -647,7 +651,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               TextButton.icon(
                 onPressed: () => _showOrderDetails(int.parse(orderId)),
                 icon: const Icon(Icons.info_outline, size: 18),
-                label: const Text('Details'),
+                label: const AppText('Details'),
               ),
               if (status == 'sent')
                 FilledButton.tonalIcon(
@@ -655,7 +659,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                       ? null
                       : () => _confirmReceipt(int.parse(orderId)),
                   icon: const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text('Confirm receipt'),
+                  label: const AppText('Confirm receipt'),
                 ),
             ]),
           ],
@@ -671,7 +675,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Text(
+      child: AppText(
         text,
         style: TextStyle(
           color: color,
@@ -707,7 +711,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 7),
-            child: Text(
+            child: AppText(
               '$quantity',
               style: const TextStyle(
                 color: Colors.white,
@@ -749,7 +753,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          const AppText(
             'Delivery address',
             style: TextStyle(
                 color: AppColors.primary,
@@ -760,7 +764,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           TextField(
             controller: _addressController,
             decoration: InputDecoration(
-              hintText: 'Enter your address',
+              hintText: AppStrings.translateCurrent('Enter your address'),
               prefixIcon: const Icon(Icons.location_on_outlined),
               filled: true,
               fillColor: AppColors.background,
@@ -786,7 +790,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          const AppText(
             'Order summary',
             style: TextStyle(
               color: AppColors.primary,
@@ -800,7 +804,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              const AppText(
                 'Estimated total',
                 style: TextStyle(
                   color: AppColors.textPrimary,
@@ -808,7 +812,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(
+              AppText(
                 '\$${total.toStringAsFixed(2)}',
                 style: const TextStyle(
                   color: AppColors.secondary,
@@ -829,7 +833,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                 if (address.isEmpty || missingDate) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                        content: Text(address.isEmpty
+                        content: AppText(address.isEmpty
                             ? 'Please enter your address'
                             : 'Please choose a return date for every book')),
                   );
@@ -842,7 +846,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                 );
               },
               icon: const Icon(Icons.arrow_forward_rounded),
-              label: const Text('Continue with order'),
+              label: const AppText('Continue with order'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.secondary,
                 foregroundColor: Colors.white,
@@ -879,7 +883,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            const AppText(
               'No orders yet',
               style: TextStyle(
                 color: AppColors.primary,
@@ -888,7 +892,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            const AppText(
               'Books you add for borrowing will appear here.',
               textAlign: TextAlign.center,
               style: TextStyle(

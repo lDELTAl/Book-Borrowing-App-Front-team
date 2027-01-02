@@ -24,6 +24,7 @@ class ApiEndpoints {
   static const updatePaymentStatus = 'updatePaymentStatus';
   static const createBook = 'createBook';
   static const updateBook = 'updateBook';
+  static const adminReportSummary = 'adminReportSummary';
 
   final Map<String, String> routes;
 

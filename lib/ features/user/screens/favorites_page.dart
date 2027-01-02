@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../ core/constants/app_strings.dart';
+import '../../../shared/widgets/app_text.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../shared/models/book.dart';
@@ -49,7 +51,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: const BackButton(color: AppColors.primary),
-        title: const Text(
+        title: const AppText(
           'Favorites',
           style: TextStyle(
             color: AppColors.primary,
@@ -77,14 +79,14 @@ class _FavoritesPageState extends State<FavoritesPage> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
               Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text(_error!, textAlign: TextAlign.center)),
+                  child: AppText(_error!, textAlign: TextAlign.center)),
               TextButton.icon(
                   onPressed: () {
                     setState(() => _loading = true);
                     _loadFavorites();
                   },
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Try again')),
+                  label: const AppText('Try again')),
             ]));
           }
           if (favorites.isEmpty) {
@@ -100,7 +102,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       color: AppColors.textSecondary.withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    const AppText(
                       'No favorite books yet',
                       style: TextStyle(
                         fontSize: 18,
@@ -109,7 +111,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    const AppText(
                       'Tap the heart icon on any book to save it here.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -153,31 +155,31 @@ class _FavoritesPageState extends State<FavoritesPage> {
         selectedLabelStyle:
             const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
         unselectedLabelStyle: const TextStyle(fontSize: 12),
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            activeIcon: const Icon(Icons.home),
+            label: AppStrings.translateCurrent('Home'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.search),
-            activeIcon: Icon(Icons.search),
-            label: 'Explore',
+            icon: const Icon(Icons.search),
+            activeIcon: const Icon(Icons.search),
+            label: AppStrings.translateCurrent('Explore'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.shopping_bag_outlined),
-            activeIcon: Icon(Icons.shopping_bag),
-            label: 'My Orders',
+            icon: const Icon(Icons.shopping_bag_outlined),
+            activeIcon: const Icon(Icons.shopping_bag),
+            label: AppStrings.translateCurrent('My Orders'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Profile',
+            icon: const Icon(Icons.person_outline),
+            activeIcon: const Icon(Icons.person),
+            label: AppStrings.translateCurrent('Profile'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_outline),
-            activeIcon: Icon(Icons.favorite),
-            label: 'Favorites',
+            icon: const Icon(Icons.favorite_outline),
+            activeIcon: const Icon(Icons.favorite),
+            label: AppStrings.translateCurrent('Favorites'),
           ),
         ],
       ),
@@ -231,7 +233,7 @@ class _FavoriteBookCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    AppText(
                       book.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -242,7 +244,7 @@ class _FavoriteBookCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    AppText(
                       book.author,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -263,7 +265,7 @@ class _FavoriteBookCard extends StatelessWidget {
                             color: AppColors.secondary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Text(
+                          child: AppText(
                             book.category,
                             style: const TextStyle(
                               fontSize: 12,
@@ -273,7 +275,7 @@ class _FavoriteBookCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Text(
+                        AppText(
                           '\$${book.price.toStringAsFixed(2)}',
                           style: const TextStyle(
                             fontSize: 14,
@@ -298,7 +300,8 @@ class _FavoriteBookCard extends StatelessWidget {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                            content: Text('Could not remove favorite: $error')),
+                            content:
+                                AppText('Could not remove favorite: $error')),
                       );
                     }
                   } finally {

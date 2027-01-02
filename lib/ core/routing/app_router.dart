@@ -14,6 +14,8 @@ import '../../ features/user/screens/user_home_page.dart';
 import '../../ features/admin/screens/admin_home_page.dart';
 import '../../ features/admin/screens/admin_orders_page.dart';
 import '../../ features/admin/screens/admin_profile_page.dart';
+import '../../ features/admin/screens/admin_reports_page.dart';
+import '../../shared/screens/language_settings_page.dart';
 
 class AppRouter {
   AppRouter._();
@@ -32,6 +34,8 @@ class AppRouter {
   static const adminHome = '/admin-home';
   static const adminOrders = '/admin-orders';
   static const adminProfile = '/admin-profile';
+  static const adminReports = '/admin-reports';
+  static const languageSettings = '/language-settings';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -68,10 +72,14 @@ class AppRouter {
         );
       case profile:
         return _page(const ProfilePage());
+      case languageSettings:
+        return _page(const LanguageSettingsPage());
       case adminHome:
         return _page(const AdminHomePage());
       case adminOrders:
         return _page(const AdminOrdersPage());
+      case adminReports:
+        return _page(const AdminReportsPage());
       case adminProfile:
         return _page(const AdminProfilePage());
       default:

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_text.dart';
+import '../../../ core/constants/app_strings.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/ network/api_client.dart';
 import '../../../ core/ network/api_configuration.dart';
@@ -90,18 +92,18 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       final shouldSend = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('Mark order as sent?'),
-              content: const Text(
+              title: const AppText('Mark order as sent?'),
+              content: const AppText(
                 'The backend will deduct the requested copies from the library stock when this change succeeds.',
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancel'),
+                  child: const AppText('Cancel'),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
-                  child: const Text('Confirm'),
+                  child: const AppText('Confirm'),
                 ),
               ],
             ),
@@ -115,9 +117,9 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       final confirmed = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title:
-                  Text(rejecting ? 'Reject this order?' : 'Mark as returned?'),
-              content: Text(
+              title: AppText(
+                  rejecting ? 'Reject this order?' : 'Mark as returned?'),
+              content: AppText(
                 rejecting
                     ? 'The order will disappear from the manager list and remain visible to the borrower as rejected.'
                     : 'The order will disappear from both the manager and borrower order lists.',
@@ -125,11 +127,11 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancel'),
+                  child: const AppText('Cancel'),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
-                  child: const Text('Confirm'),
+                  child: const AppText('Confirm'),
                 ),
               ],
             ),
@@ -163,18 +165,18 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       final confirmed = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('Reject payment and cancel this order?'),
-              content: const Text(
+              title: const AppText('Reject payment and cancel this order?'),
+              content: const AppText(
                 'The order will be cancelled. If its books were already deducted from stock, their quantities will be restored.',
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Keep order'),
+                  child: const AppText('Keep order'),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
-                  child: const Text('Reject payment'),
+                  child: const AppText('Reject payment'),
                 ),
               ],
             ),
@@ -239,7 +241,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message),
+          content: isError ? Text(message) : AppText(message),
           backgroundColor: isError ? AppColors.error : AppColors.primary,
         ),
       );
@@ -255,7 +257,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              const AppText(
                 'Borrow Orders',
                 style: TextStyle(
                   fontSize: 27,
@@ -264,7 +266,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              const AppText(
                 'View borrowing requests and payment details from the server.',
                 style: TextStyle(color: AppColors.textSecondary),
               ),
@@ -293,7 +295,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                   OutlinedButton.icon(
                     onPressed: _loading ? null : _loadOrders,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Refresh'),
+                    label: const AppText('Refresh'),
                   ),
                 ],
               ),
@@ -311,7 +313,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                   action: TextButton.icon(
                     onPressed: _loadOrders,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Try again'),
+                    label: const AppText('Try again'),
                   ),
                 )
               else if (filteredOrders.isEmpty)
@@ -348,12 +350,13 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
         child: DropdownButton<String>(
           isExpanded: true,
           value: value,
-          hint: Text(label),
+          hint: AppText(label),
           items: items
               .map(
                 (item) => DropdownMenuItem(
                   value: item,
-                  child: Text(labelFor(item), overflow: TextOverflow.ellipsis),
+                  child:
+                      AppText(labelFor(item), overflow: TextOverflow.ellipsis),
                 ),
               )
               .toList(),
@@ -398,7 +401,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          const AppText(
             'Borrowing details',
             style: TextStyle(
               color: AppColors.primary,
@@ -424,7 +427,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             padding: EdgeInsets.symmetric(vertical: 14),
             child: Divider(height: 1),
           ),
-          const Text(
+          const AppText(
             'Delivery & payment',
             style: TextStyle(
               color: AppColors.primary,
@@ -449,7 +452,10 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                 width: compact ? 180 : 170,
               ),
               _detail(
-                  'Payment method', _paymentMethodLabel(order.paymentMethod),
+                  'Payment method',
+                  AppStrings.translateCurrent(
+                    _paymentMethodLabel(order.paymentMethod),
+                  ),
                   width: compact ? 160 : 150),
               _paymentStatusControl(order, paymentStatus),
             ],
@@ -465,7 +471,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          AppText(
             label,
             style: const TextStyle(
               color: AppColors.textSecondary,
@@ -549,7 +555,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
           items: options
               .map((status) => DropdownMenuItem(
                     value: status,
-                    child: Text(labelFor(status)),
+                    child: AppText(labelFor(status)),
                   ))
               .toList(),
           onChanged: disabled
@@ -569,7 +575,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
         color: color.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Text(
+      child: AppText(
         text,
         style: TextStyle(
           color: color,
@@ -591,7 +597,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       ),
       child: Column(
         children: [
-          Text(
+          AppText(
             message,
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.textSecondary),

@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../ core/constants/app_strings.dart';
+import '../../../shared/widgets/app_text.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/ network/api_client.dart';
 import '../../../ core/ network/api_configuration.dart';
@@ -103,15 +105,15 @@ class _AdminHomePageState extends State<AdminHomePage> {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('Delete book?'),
-            content: Text('Delete "${book.title}" from the library?'),
+            title: const AppText('Delete book?'),
+            content: AppText('Delete "${book.title}" from the library?'),
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancel')),
+                  child: const AppText('Cancel')),
               FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
-                  child: const Text('Delete')),
+                  child: const AppText('Delete')),
             ],
           ),
         ) ??
@@ -122,11 +124,11 @@ class _AdminHomePageState extends State<AdminHomePage> {
       if (!mounted) return;
       if (editingId == book.id) setState(_resetForm);
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Book deleted from the library.')));
+          const SnackBar(content: AppText('Book deleted from the library.')));
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(error is ApiException
+            content: AppText(error is ApiException
                 ? error.message
                 : 'Could not delete book: $error')));
       }
@@ -146,8 +148,9 @@ class _AdminHomePageState extends State<AdminHomePage> {
       } catch (error) {
         if (!mounted || requestId != _searchRequestId) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-              error is ApiException ? error.message : 'Search failed: $error'),
+          content: AppText(
+            error is ApiException ? error.message : 'Search failed: $error',
+          ),
         ));
       }
     });
@@ -198,15 +201,15 @@ class _AdminHomePageState extends State<AdminHomePage> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Add Category'),
+        title: const AppText('Add Category'),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLength: 100,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Category name',
-            hintText: 'For example: Literature',
+          decoration: InputDecoration(
+            labelText: AppStrings.translateCurrent('Category name'),
+            hintText: AppStrings.translateCurrent('For example: Literature'),
           ),
           onSubmitted: (value) {
             if (value.trim().isNotEmpty) {
@@ -217,14 +220,14 @@ class _AdminHomePageState extends State<AdminHomePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: const AppText('Cancel'),
           ),
           FilledButton(
             onPressed: () {
               final value = controller.text.trim();
               if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
             },
-            child: const Text('Add'),
+            child: const AppText('Add'),
           ),
         ],
       ),
@@ -235,7 +238,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
     final repository = _catalogRepository;
     if (repository == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ApiConfiguration.configurationError)),
+        SnackBar(content: AppText(ApiConfiguration.configurationError)),
       );
       return;
     }
@@ -246,18 +249,18 @@ class _AdminHomePageState extends State<AdminHomePage> {
       if (!mounted) return;
       setState(() => selectedCategory = category.name);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Category "${category.name}" added.')),
+        SnackBar(content: AppText('Category "${category.name}" added.')),
       );
     } on ApiException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
+          SnackBar(content: AppText(error.message)),
         );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not add category: $error')),
+          SnackBar(content: AppText('Could not add category: $error')),
         );
       }
     } finally {
@@ -271,14 +274,14 @@ class _AdminHomePageState extends State<AdminHomePage> {
     final categoryId = catalog.categoryIdFor(selectedCategory);
     if (selectedCategory.isEmpty || categoryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Choose a category loaded from the server first.'),
+        content: AppText('Choose a category loaded from the server first.'),
       ));
       return;
     }
     final repository = _catalogRepository;
     if (repository == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ApiConfiguration.configurationError)),
+        SnackBar(content: AppText(ApiConfiguration.configurationError)),
       );
       return;
     }
@@ -305,19 +308,19 @@ class _AdminHomePageState extends State<AdminHomePage> {
       catalog.saveBook(savedBook);
       setState(_resetForm);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(wasEditing
+          content: AppText(wasEditing
               ? 'Book updated in the library.'
               : 'Book added to the library.')));
     } on ApiException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
+          SnackBar(content: AppText(error.message)),
         );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save book: $error')),
+          SnackBar(content: AppText('Could not save book: $error')),
         );
       }
     } finally {
@@ -363,13 +366,13 @@ class _AdminHomePageState extends State<AdminHomePage> {
 
   Widget _booksPanel() {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Books & Stock',
+      const AppText('Books & Stock',
           style: TextStyle(
               fontSize: 27,
               fontWeight: FontWeight.bold,
               color: AppColors.primary)),
       const SizedBox(height: 6),
-      const Text('Manage the library catalogue and available quantities.',
+      const AppText('Manage the library catalogue and available quantities.',
           style: TextStyle(color: AppColors.textSecondary)),
       const SizedBox(height: 22),
       Row(children: [
@@ -381,7 +384,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
                   _scheduleServerSearch();
                 },
                 decoration: InputDecoration(
-                    hintText: 'Search by book title or category...',
+                    hintText: AppStrings.translateCurrent(
+                        'Search by book title or category...'),
                     prefixIcon: const Icon(Icons.search),
                     filled: true,
                     fillColor: AppColors.surface,
@@ -392,7 +396,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
         ElevatedButton.icon(
             onPressed: () => setState(_resetForm),
             icon: const Icon(Icons.add),
-            label: const Text('Add Book'),
+            label: const AppText('Add Book'),
             style: ElevatedButton.styleFrom(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
@@ -418,7 +422,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
         child: Center(
           child: state == CatalogLoadState.loading
               ? const CircularProgressIndicator()
-              : Text(
+              : AppText(
                   state == CatalogLoadState.error
                       ? catalog.errorNotifier.value ??
                           'Could not load the catalog.'
@@ -447,12 +451,12 @@ class _AdminHomePageState extends State<AdminHomePage> {
                 headingTextStyle: const TextStyle(
                     fontWeight: FontWeight.bold, color: AppColors.primary),
                 columns: const [
-                  DataColumn(label: Text('Book Title')),
-                  DataColumn(label: Text('Author')),
-                  DataColumn(label: Text('Category')),
-                  DataColumn(label: Text('Available Qty')),
-                  DataColumn(label: Text('Price')),
-                  DataColumn(label: Text('Actions'))
+                  DataColumn(label: AppText('Book Title')),
+                  DataColumn(label: AppText('Author')),
+                  DataColumn(label: AppText('Category')),
+                  DataColumn(label: AppText('Available Qty')),
+                  DataColumn(label: AppText('Price')),
+                  DataColumn(label: AppText('Actions'))
                 ],
                 rows: filteredBooks
                     .map((book) => DataRow(cells: [
@@ -467,12 +471,14 @@ class _AdminHomePageState extends State<AdminHomePage> {
                                 onPressed: () => _editBook(book),
                                 icon: const Icon(Icons.edit_outlined,
                                     color: AppColors.primary),
-                                tooltip: 'Edit book'),
+                                tooltip:
+                                    AppStrings.translateCurrent('Edit book')),
                             IconButton(
                                 onPressed: () => _deleteBook(book),
                                 icon: const Icon(Icons.delete_outline,
                                     color: AppColors.error),
-                                tooltip: 'Delete book'),
+                                tooltip:
+                                    AppStrings.translateCurrent('Delete book')),
                           ]))
                         ]))
                     .toList(),
@@ -494,7 +500,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
           key: _formKey,
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(editing ? 'Edit Book' : 'Add New Book',
+            AppText(editing ? 'Edit Book' : 'Add New Book',
                 style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -508,7 +514,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
                   initialValue: categories.contains(selectedCategory)
                       ? selectedCategory
                       : null,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(
+                      labelText: AppStrings.translateCurrent('Category')),
                   items: categories
                       .map((item) =>
                           DropdownMenuItem(value: item, child: Text(item)))
@@ -517,7 +524,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                       ? null
                       : (value) =>
                           setState(() => selectedCategory = value ?? ''),
-                  hint: Text(categories.isEmpty
+                  hint: AppText(categories.isEmpty
                       ? categoryState == CatalogLoadState.loading
                           ? 'Loading categories...'
                           : 'No categories yet'
@@ -525,7 +532,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                 ),
               ),
               IconButton(
-                tooltip: 'Add category',
+                tooltip: AppStrings.translateCurrent('Add category'),
                 onPressed: _isSavingCategory ||
                         categoryState == CatalogLoadState.loading
                     ? null
@@ -542,7 +549,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
             if (categoryState == CatalogLoadState.error)
               Row(children: [
                 Expanded(
-                  child: Text(
+                  child: AppText(
                     catalog.categoriesErrorNotifier.value ??
                         'Could not load categories.',
                     style: const TextStyle(color: AppColors.error),
@@ -550,14 +557,15 @@ class _AdminHomePageState extends State<AdminHomePage> {
                 ),
                 TextButton(
                   onPressed: _loadCategories,
-                  child: const Text('Retry'),
+                  child: const AppText('Retry'),
                 ),
               ])
             else if (categoryState == CatalogLoadState.loaded &&
                 categories.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 6),
-                child: Text('No categories yet. Use + to add the first one.'),
+                child:
+                    AppText('No categories yet. Use + to add the first one.'),
               ),
             const SizedBox(height: 12),
             _field(_authorController, 'Author'),
@@ -585,7 +593,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
                         uri.hasAuthority &&
                         (uri.scheme == 'http' || uri.scheme == 'https')
                     ? null
-                    : 'Enter a valid http or https image URL';
+                    : AppStrings.translateCurrent(
+                        'Enter a valid http or https image URL');
               },
             ),
             const SizedBox(height: 16),
@@ -599,11 +608,11 @@ class _AdminHomePageState extends State<AdminHomePage> {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text(editing ? 'Update Book' : 'Save Book'))),
+                          : AppText(editing ? 'Update Book' : 'Save Book'))),
               const SizedBox(width: 10),
               TextButton(
                   onPressed: () => setState(_resetForm),
-                  child: const Text('Cancel'))
+                  child: const AppText('Cancel'))
             ]),
           ])),
     );
@@ -623,8 +632,9 @@ class _AdminHomePageState extends State<AdminHomePage> {
             : TextInputType.text,
         validator: validator ??
             (value) => required && (value == null || value.trim().isEmpty)
-                ? 'Required'
+                ? AppStrings.translateCurrent('Required')
                 : null,
-        decoration: InputDecoration(labelText: label));
+        decoration:
+            InputDecoration(labelText: AppStrings.translateCurrent(label)));
   }
 }

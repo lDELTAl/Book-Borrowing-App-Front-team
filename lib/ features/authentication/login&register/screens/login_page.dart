@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../ core/constants/app_colors.dart';
 import '../../../../ core/routing/app_router.dart';
+import '../../../../shared/widgets/app_text.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -21,7 +22,7 @@ class LoginPage extends StatelessWidget {
                 color: AppColors.primary,
               ),
               const SizedBox(height: 35),
-              const Text(
+              const AppText(
                 'Welcome',
                 style: TextStyle(
                   fontSize: 32,
@@ -30,7 +31,7 @@ class LoginPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              const AppText(
                 'Borrow Books Easily',
                 style: TextStyle(
                   fontSize: 19,
@@ -45,7 +46,7 @@ class LoginPage extends StatelessWidget {
                   onPressed: () {
                     AppRouter.push(context, AppRouter.userLogin);
                   },
-                  child: const Text('Login'),
+                  child: const AppText('Login'),
                 ),
               ),
               const SizedBox(height: 18),
@@ -56,7 +57,7 @@ class LoginPage extends StatelessWidget {
                   onPressed: () {
                     AppRouter.push(context, AppRouter.register);
                   },
-                  child: const Text('Create Account'),
+                  child: const AppText('Create Account'),
                 ),
               ),
             ],

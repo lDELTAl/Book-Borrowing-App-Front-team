@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../ core/constants/app_strings.dart';
+import '../../../shared/widgets/app_text.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 
@@ -57,7 +59,7 @@ class _TopBar extends StatelessWidget {
           const Icon(Icons.menu_book_rounded,
               color: AppColors.primary, size: 25),
           const SizedBox(width: 10),
-          const Text(
+          const AppText(
             'Library Manager',
             style: TextStyle(
               color: AppColors.primary,
@@ -81,7 +83,7 @@ class _TopBar extends StatelessWidget {
                   Icon(Icons.account_circle_outlined,
                       color: AppColors.primary, size: 21),
                   SizedBox(width: 7),
-                  Text('Admin (Owner)',
+                  AppText('Admin (Owner)',
                       style: TextStyle(color: AppColors.textPrimary)),
                 ],
               ),
@@ -113,7 +115,7 @@ class _Sidebar extends StatelessWidget {
               padding: EdgeInsets.only(bottom: 28),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
+                child: AppText(
                   'ADMIN PANEL',
                   style: TextStyle(
                     color: AppColors.textSecondary,
@@ -129,11 +131,14 @@ class _Sidebar extends StatelessWidget {
           const SizedBox(height: 8),
           _item(context, 1, Icons.receipt_long_outlined, 'Borrow Orders',
               AppRouter.adminOrders),
+          const SizedBox(height: 8),
+          _item(context, 2, Icons.analytics_outlined, 'Reports',
+              AppRouter.adminReports),
           const Spacer(),
-          _item(context, 2, Icons.person_outline, 'Profile',
+          _item(context, 3, Icons.person_outline, 'Profile',
               AppRouter.adminProfile),
           const SizedBox(height: 8),
-          _item(context, 3, Icons.logout, 'Log out', AppRouter.login,
+          _item(context, 4, Icons.logout, 'Log out', AppRouter.login,
               logout: true),
         ],
       ),
@@ -150,7 +155,7 @@ class _Sidebar extends StatelessWidget {
   }) {
     final active = selectedIndex == index;
     return Tooltip(
-      message: compact ? label : '',
+      message: compact ? AppStrings.translateCurrent(label) : '',
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: () => AppRouter.replaceAndClear(context, route),
@@ -174,7 +179,7 @@ class _Sidebar extends StatelessWidget {
               if (!compact) ...[
                 const SizedBox(width: 10),
                 Flexible(
-                  child: Text(
+                  child: AppText(
                     label,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

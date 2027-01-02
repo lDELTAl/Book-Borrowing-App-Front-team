@@ -30,6 +30,7 @@ class ApiConfiguration {
     ApiEndpoints.updatePaymentStatus: 'admin/orders/{id}/payment-status',
     ApiEndpoints.createBook: 'admin/books',
     ApiEndpoints.updateBook: 'admin/books/{id}',
+    ApiEndpoints.adminReportSummary: 'admin/reports/summary',
   });
 
   static Uri? get baseUri {

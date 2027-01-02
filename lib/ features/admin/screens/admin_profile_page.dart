@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_text.dart';
 import '../../../ core/constants/app_colors.dart';
+import '../../../ core/constants/app_strings.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../ core/storage/token_storage.dart';
 import '../../authentication/login&register/models/user.dart';
@@ -13,7 +15,7 @@ class AdminProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AdminShell(
-        selectedIndex: 2,
+        selectedIndex: 3,
         child: SingleChildScrollView(
             padding: const EdgeInsets.all(30),
             child: Center(
@@ -22,13 +24,13 @@ class AdminProfilePage extends StatelessWidget {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Admin Profile',
+                          const AppText('Admin Profile',
                               style: TextStyle(
                                   fontSize: 27,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.primary)),
                           const SizedBox(height: 6),
-                          const Text('Library manager account information.',
+                          const AppText('Library manager account information.',
                               style: TextStyle(color: AppColors.textSecondary)),
                           const SizedBox(height: 24),
                           Container(
@@ -59,18 +61,19 @@ class AdminProfilePage extends StatelessWidget {
                                     builder: (context, user, _) => Text(
                                         user?.name.isNotEmpty == true
                                             ? user!.name
-                                            : 'Library Manager',
+                                            : AppStrings.translateCurrent(
+                                                'Library Manager'),
                                         style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 22,
                                             fontWeight: FontWeight.bold))),
                                 const SizedBox(height: 5),
-                                const Text('Damascus University Library',
+                                const AppText('Damascus University Library',
                                     style: TextStyle(
                                         color: Colors.white70, fontSize: 14))
                               ])),
                           const SizedBox(height: 26),
-                          const Text('Account information',
+                          const AppText('Account information',
                               style: TextStyle(
                                   color: AppColors.primary,
                                   fontSize: 19,
@@ -84,7 +87,8 @@ class AdminProfilePage extends StatelessWidget {
                                   'Name',
                                   user?.name.isNotEmpty == true
                                       ? user!.name
-                                      : 'Not available')),
+                                      : AppStrings.translateCurrent(
+                                          'Not available'))),
                           ValueListenableBuilder<User?>(
                               valueListenable:
                                   AuthSessionStore.instance.userNotifier,
@@ -93,7 +97,8 @@ class AdminProfilePage extends StatelessWidget {
                                   'Phone or email',
                                   user?.phoneOrEmail.isNotEmpty == true
                                       ? user!.phoneOrEmail
-                                      : 'Not available')),
+                                      : AppStrings.translateCurrent(
+                                          'Not available'))),
                           ValueListenableBuilder<User?>(
                               valueListenable:
                                   AuthSessionStore.instance.userNotifier,
@@ -101,15 +106,39 @@ class AdminProfilePage extends StatelessWidget {
                                   Icons.badge_outlined,
                                   'Account type',
                                   user?.role == 'admin'
-                                      ? 'Administrator / Owner'
-                                      : 'Reader')),
+                                      ? AppStrings.translateCurrent(
+                                          'Administrator / Owner')
+                                      : AppStrings.translateCurrent('Reader'))),
+                          const SizedBox(height: 12),
+                          Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(16),
+                                border:
+                                    Border.all(color: const Color(0xFFE8DCD5)),
+                              ),
+                              child: ListTile(
+                                leading: const CircleAvatar(
+                                  backgroundColor: AppColors.background,
+                                  child: Icon(Icons.translate,
+                                      color: AppColors.secondary),
+                                ),
+                                title: const AppText('Language & direction'),
+                                subtitle: const AppText('English / العربية'),
+                                trailing:
+                                    const Icon(Icons.chevron_right_rounded),
+                                onTap: () {
+                                  AppRouter.push(
+                                      context, AppRouter.languageSettings);
+                                },
+                              )),
                           const SizedBox(height: 20),
                           SizedBox(
                               width: double.infinity,
                               child: OutlinedButton.icon(
                                   onPressed: () => _logout(context),
                                   icon: const Icon(Icons.logout),
-                                  label: const Text('Log out'),
+                                  label: const AppText('Log out'),
                                   style: OutlinedButton.styleFrom(
                                       foregroundColor: AppColors.error,
                                       side: const BorderSide(
@@ -153,7 +182,7 @@ class AdminProfilePage extends StatelessWidget {
               child: Icon(icon, color: AppColors.secondary, size: 21)),
           const SizedBox(width: 13),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title,
+            AppText(title,
                 style: const TextStyle(
                     color: AppColors.textSecondary, fontSize: 12)),
             const SizedBox(height: 3),

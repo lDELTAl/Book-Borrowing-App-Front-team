@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/app_text.dart';
+import '../../../ core/constants/app_strings.dart';
 import '../../../ core/constants/app_colors.dart';
 import '../../../ core/routing/app_router.dart';
 import '../../../ core/storage/token_storage.dart';
@@ -17,7 +19,7 @@ class ProfilePage extends StatelessWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         automaticallyImplyLeading: false,
-        title: const Text(
+        title: const AppText(
           'Profile',
           style: TextStyle(
             color: AppColors.primary,
@@ -62,7 +64,7 @@ class ProfilePage extends StatelessWidget {
                     builder: (context, user, _) => Text(
                       user?.name.isNotEmpty == true
                           ? user!.name
-                          : 'Library Member',
+                          : AppStrings.translateCurrent('Library Member'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 21,
@@ -71,7 +73,7 @@ class ProfilePage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 5),
-                  const Text(
+                  const AppText(
                     'Damascus University Library',
                     style: TextStyle(
                       color: Colors.white70,
@@ -82,7 +84,7 @@ class ProfilePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 26),
-            const Text(
+            const AppText(
               'Personal information',
               style: TextStyle(
                 color: AppColors.primary,
@@ -98,7 +100,7 @@ class ProfilePage extends StatelessWidget {
                 title: 'Name',
                 value: user?.name.isNotEmpty == true
                     ? user!.name
-                    : 'Not available',
+                    : AppStrings.translateCurrent('Not available'),
               ),
             ),
             ValueListenableBuilder<User?>(
@@ -108,7 +110,7 @@ class ProfilePage extends StatelessWidget {
                 title: 'Phone or email',
                 value: user?.phoneOrEmail.isNotEmpty == true
                     ? user!.phoneOrEmail
-                    : 'Not available',
+                    : AppStrings.translateCurrent('Not available'),
               ),
             ),
             ValueListenableBuilder<User?>(
@@ -116,8 +118,29 @@ class ProfilePage extends StatelessWidget {
               builder: (context, user, _) => _infoTile(
                 icon: Icons.badge_outlined,
                 title: 'Account type',
-                value:
-                    user?.role == 'admin' ? 'Administrator / Owner' : 'Reader',
+                value: AppStrings.translateCurrent(
+                  user?.role == 'admin' ? 'Administrator / Owner' : 'Reader',
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE8DCD5)),
+              ),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: AppColors.background,
+                  child: Icon(Icons.translate, color: AppColors.secondary),
+                ),
+                title: const AppText('Language & direction'),
+                subtitle: const AppText('English / العربية'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  AppRouter.push(context, AppRouter.languageSettings);
+                },
               ),
             ),
             const SizedBox(height: 18),
@@ -126,7 +149,7 @@ class ProfilePage extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: () => _logout(context),
                 icon: const Icon(Icons.logout),
-                label: const Text('Log out'),
+                label: const AppText('Log out'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.error,
                   side: const BorderSide(color: AppColors.error),
@@ -152,31 +175,31 @@ class ProfilePage extends StatelessWidget {
           fontSize: 12,
         ),
         unselectedLabelStyle: const TextStyle(fontSize: 12),
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            activeIcon: const Icon(Icons.home),
+            label: AppStrings.translateCurrent('Home'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.search),
-            activeIcon: Icon(Icons.search),
-            label: 'Explore',
+            icon: const Icon(Icons.search),
+            activeIcon: const Icon(Icons.search),
+            label: AppStrings.translateCurrent('Explore'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.shopping_bag_outlined),
-            activeIcon: Icon(Icons.shopping_bag),
-            label: 'My Orders',
+            icon: const Icon(Icons.shopping_bag_outlined),
+            activeIcon: const Icon(Icons.shopping_bag),
+            label: AppStrings.translateCurrent('My Orders'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Profile',
+            icon: const Icon(Icons.person_outline),
+            activeIcon: const Icon(Icons.person),
+            label: AppStrings.translateCurrent('Profile'),
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.favorite_outline),
-            activeIcon: Icon(Icons.favorite),
-            label: 'Favorites',
+            icon: const Icon(Icons.favorite_outline),
+            activeIcon: const Icon(Icons.favorite),
+            label: AppStrings.translateCurrent('Favorites'),
           ),
         ],
       ),
@@ -226,7 +249,7 @@ class ProfilePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                AppText(
                   title,
                   style: const TextStyle(
                     color: AppColors.textSecondary,
